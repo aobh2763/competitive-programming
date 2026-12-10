@@ -1,0 +1,28 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[
+  need/.style={font=\small, anchor=west, text=ink},
+  ans/.style={rectangle, rounded corners=4pt, line width=1pt, minimum height=7.5mm, inner xsep=6pt, font=\small\ttfamily\bfseries, anchor=west},
+]
+\node[head, font=\large\bfseries] at (0,1.0) {Which technique?};
+\node[lbl, anchor=west] at (0,0.4) {the problem looks like\dots};
+\node[lbl, anchor=west] at (10.6,0.4) {try};
+\foreach \need/\ans/\file/\c [count=\k] in {
+  {longest / shortest / count subarrays with a condition}/{two pointers}/two\_pointers/blue,
+  {pair with a given sum in a sorted array}/{pairWithSum}/two\_pointers/blue,
+  {choose the most / cheapest, “at each step pick the best”}/{greedy + sort}/greedy/green,
+  {custom order, k-th smallest, values $\le 10^6$}/{sort, nth\_element}/sorting\_selection/green,
+  {$n \le 10$–$20$, list or count every arrangement}/{backtracking}/backtracking/orange,
+  {$n \le 40$, subsets with a sum condition}/{meet in the middle}/meet\_in\_the\_middle/orange,
+  {range queries + updates, nothing simpler fits}/{sqrt blocks}/sqrt\_decomposition/purple,
+  {many offline range queries (“distinct in [l, r]”)}/{Mo's algorithm}/sqrt\_decomposition/purple,
+  {intervals: merge, overlap, covered length}/{sweep line}/sweep\_line/red}
+{
+  \node[need] at (0,-\k*0.72) {\need};
+  \node[ans, col=\c] at (10.6,-\k*0.72) {\ans};
+  \node[lbl, anchor=west] at (15.0,-\k*0.72) {\file};
+  \draw[grayD, densely dotted, line width=1pt] (9.9,-\k*0.72) -- (10.5,-\k*0.72);
+}
+\end{tikzpicture}
+\end{document}

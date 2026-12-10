@@ -1,0 +1,21 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\node[head] at (-0.6,4.2) {Most non-overlapping intervals: \;sort by \textbf{end}, take whatever fits};
+\foreach \x in {0,...,10} { \draw[grayD!60] (\x,-0.3) -- (\x,3.3); \node[lbl] at (\x,-0.6) {\x}; }
+\foreach \s/\e/\c/\y/\t in {1/3/green/3.0/{take}, 2/5/red/2.4/{overlaps}, 4/6/green/1.8/{take}, 6/8/red/1.2/{overlaps (shares 6)}, 7/9/green/0.6/{take}} {
+  \draw[line width=5pt, \c D, line cap=round] (\s,\y) -- (\e,\y);
+  \node[font=\scriptsize\bfseries, text=\c D, anchor=west] at (\e+0.25,\y) {\t};
+}
+\node[note, anchor=west] at (11.6,1.8) {
+  Why the earliest end?\\
+  Any solution can swap its first\\
+  interval for the one ending first:\\
+  it ends no later, so everything\\
+  after still fits. Repeat.\\[4pt]
+  \textcolor{muted}{(an “exchange argument”)}};
+\node[note, anchor=north west] at (-0.6,-1.0) {
+  Sorting by \textbf{start} or by \textbf{length} looks natural but fails: one long early interval can block many short ones.};
+\end{tikzpicture}
+\end{document}

@@ -24,12 +24,13 @@ Cheat Sheets/
 ├── Number Theory/     (code, notes)
 ├── Dynamic Programming/ (code, notes)
 ├── Strings/           (code, notes)
+├── Algorithms/        (code, notes)
 └── Utilities/         (code, notes)
 ```
 
 These sheets help you **recall** things you already understand. If a topic is new, first read its `.md` note, trace the idea by hand on a tiny example, then try to write it yourself, and only then compare with the code here.
 
-A good order for beginners: Utilities (template, binary search, array utilities, stress testing), then Graph Traversal, DSU, Dijkstra, Fenwick Tree, Segment Tree, Modular Arithmetic, Combinatorics, then Basic DP and Knapsack, then String Hashing and KMP. Leave the "advanced" ones for later.
+A good order for beginners: Utilities (template, binary search, array utilities, stress testing), then Graph Traversal, DSU, Dijkstra, Fenwick Tree, Segment Tree, Modular Arithmetic, Combinatorics, then Basic DP and Knapsack, then Two Pointers and Greedy, then String Hashing and KMP. Leave the "advanced" ones for later.
 
 ---
 
@@ -228,6 +229,40 @@ KMP's big brother: it searches for a whole **list of words** in a text at the sa
 ## Lyndon Words & Minimal Rotation
 Shows how to find the alphabetically smallest way to rotate a string (move letters from the front to the back), which gives a standard form for circular strings, like bracelets that can be turned. Two circular strings are the same exactly when their standard forms match.
 [Notes](Strings/notes/lyndon_rotations.md) · [Code](Strings/code/lyndon_rotations.cpp)
+
+---
+
+# Algorithm Techniques (`Algorithms/`)
+
+General problem-solving patterns that are not tied to one data structure: ways of **thinking** about a problem. Spotting which pattern fits ("this is a sliding window", "this is greedy") is a big part of getting faster at contests. Overview, chooser picture and a greedy-vs-DP table: [Algorithms/README.md](Algorithms/README.md).
+
+## Two Pointers / Sliding Window
+Slide a window along a list, moving its left and right ends only forward, instead of checking every piece separately. It answers "longest stretch with sum at most K" or "shortest piece containing all of these" in a single pass.
+[Notes](Algorithms/notes/two_pointers.md) · [Code](Algorithms/code/two_pointers.cpp)
+
+## Greedy
+At every step take the choice that looks best right now and never look back. Fast and simple, but only correct when swapping to your choice can never hurt. The file has the classics: most non-overlapping meetings, fewest points hitting all intervals, Huffman merging, jobs with deadlines, and ordering by a custom comparator.
+[Notes](Algorithms/notes/greedy.md) · [Code](Algorithms/code/greedy.cpp)
+
+## Sorting & Selection
+Sort by your own rules, find the k-th smallest without fully sorting, keep track of original positions, and sort small integers in linear time with counting or radix sort.
+[Notes](Algorithms/notes/sorting_selection.md) · [Code](Algorithms/code/sorting_selection.cpp)
+
+## Backtracking
+Try a choice, go deeper, and if it leads nowhere, undo it and try the next one, like exploring a maze and retracing your steps. Lists all subsets, combinations and permutations, counts n-queens placements and solves Sudoku. Also your go-to brute force for stress testing.
+[Notes](Algorithms/notes/backtracking.md) · [Code](Algorithms/code/backtracking.cpp)
+
+## Meet in the Middle
+When trying all 2^40 subsets is far too slow, split the items into two halves of 20, list every possibility for each half (about a million each), and match them up with sorting and binary search.
+[Notes](Algorithms/notes/meet_in_the_middle.md) · [Code](Algorithms/code/meet_in_the_middle.cpp)
+
+## Sqrt Decomposition & Mo's Algorithm
+Cut a list into blocks about as long as its square root so every operation touches only a few blocks. Mo's algorithm reorders range questions you know in advance so a sliding window only moves a little between them (for example "how many distinct values in [l, r]?").
+[Notes](Algorithms/notes/sqrt_decomposition.md) · [Code](Algorithms/code/sqrt_decomposition.cpp)
+
+## Sweep Line
+Sort the start and end points of intervals and walk along them once while keeping count. It merges overlapping intervals, finds the busiest moment, measures covered length, and counts points covered exactly k times.
+[Notes](Algorithms/notes/sweep_line.md) · [Code](Algorithms/code/sweep_line.cpp)
 
 ---
 

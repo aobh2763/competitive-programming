@@ -1,0 +1,21 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[ch/.style={cell, font=\bfseries, minimum width=9mm}]
+\node[head] at (-1.6,2.1) {Meet in the middle: count subsets of \texttt{\{3, 34, 4, 12, 5, 2\}} with sum $= 9$};
+\foreach \v [count=\i from 0] in {3,34,4} \node[ch, col=blue] at (\i*1.0,1.0) {\v};
+\foreach \v [count=\i from 3] in {12,5,2} \node[ch, col=orange] at (\i*1.0+0.4,1.0) {\v};
+\node[font=\small\bfseries, text=blueD, anchor=west] at (-1.6,-0.1) {left sums $L$:};
+\node[font=\small, anchor=west] at (1.6,-0.1) {0, 3, 34, 37, 4, 7, 38, 41};
+\node[font=\small\bfseries, text=orangeD, anchor=west] at (-1.6,-0.75) {right sums $R$ (sorted):};
+\node[font=\small, anchor=west] at (2.8,-0.75) {0, 2, 5, 7, 12, 14, 17, 19};
+\node[note, anchor=west] at (8.6,0.4) {
+  For each $x$ in $L$, look up $9 - x$ in $R$:\\
+  \;$x = 4$: need \textbf{5} \;\textcolor{greenD}{found} \;(\texttt{\{4, 5\}})\\
+  \;$x = 7$: need \textbf{2} \;\textcolor{greenD}{found} \;(\texttt{\{3, 4, 2\}})\\
+  \;others: not found \;$\Rightarrow$\; answer 2};
+\node[note, anchor=north west] at (-1.6,-1.4) {
+  All subsets of $n$ items: $2^n$. \;Two halves: $2 \cdot 2^{n/2}$ sums + sorting + binary search.\\
+  $n = 40$: \;$2^{40} \approx 10^{12}$ (impossible) \;vs\; $2 \cdot 2^{20} \approx 2 \cdot 10^6$ (fast).};
+\end{tikzpicture}
+\end{document}

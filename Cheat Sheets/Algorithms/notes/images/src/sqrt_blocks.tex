@@ -1,0 +1,24 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[ch/.style={cell, font=\small\bfseries, minimum width=7.5mm, minimum height=7.5mm}]
+\node[head] at (-1.4,2.4) {Sqrt decomposition: $n = 16$, blocks of $B = 4$; \;query \texttt{sqQuery(2, 13)}};
+\foreach \b/\c in {0/gray,1/blue,2/blue,3/gray} {
+  \draw[rounded corners=3pt, line width=1pt, draw=\c D, fill=\c F] (\b*3.4-0.5,0.7) rectangle (\b*3.4+2.9,1.45);
+  \node[font=\scriptsize\bfseries, text=\c D] at (\b*3.4+1.2,1.08) {block \b: sum stored};
+}
+\foreach \i in {0,...,15} {
+  \pgfmathtruncatemacro{\b}{\i/4}
+  \pgfmathsetmacro{\x}{\b*3.4+mod(\i,4)*0.8}
+  \pgfmathtruncatemacro{\partial}{((\i>=2)&&(\i<=3)) || ((\i>=12)&&(\i<=13))}
+  \ifnum\partial=1 \node[ch, col=orange] at (\x,0) {\i}; \else \node[ch, col=gray] at (\x,0) {\i}; \fi
+}
+\draw[decorate, decoration={brace, amplitude=5pt, mirror}, line width=1pt, orangeD] (1.6-0.4,-0.55) -- (2.4+0.4,-0.55) node[midway, below=6pt, font=\scriptsize, text=orangeD] {one by one};
+\draw[decorate, decoration={brace, amplitude=5pt, mirror}, line width=1pt, blueD] (3.4-0.4,-0.55) -- (6.8+2.4+0.4,-0.55) node[midway, below=6pt, font=\scriptsize, text=blueD] {2 whole blocks: O(1) each};
+\draw[decorate, decoration={brace, amplitude=5pt, mirror}, line width=1pt, orangeD] (10.2-0.4,-0.55) -- (11.0+0.4,-0.55) node[midway, below=6pt, font=\scriptsize, text=orangeD] {one by one};
+\node[note, anchor=north west] at (-1.4,-1.6) {
+  A range = a partial block on each end (at most $2B$ elements) + whole blocks (at most $n / B$).\\
+  With $B \approx \sqrt n$ both parts are $\approx \sqrt n$: \;$n = 2 \cdot 10^5 \Rightarrow$ about 900 steps per query.\\
+  Range add: whole blocks get a “pending add” (\texttt{sqLazy}), partial blocks are updated element by element.};
+\end{tikzpicture}
+\end{document}
