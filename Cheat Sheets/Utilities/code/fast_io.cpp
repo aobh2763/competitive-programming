@@ -1,90 +1,75 @@
-// Fast input/output with fread/fwrite. Use it only when cin/cout is too slow:
-// roughly 1e6 numbers or more. Usually `ios::sync_with_stdio(false); cin.tie(nullptr);`
-// is enough, and plain cin is far less error-prone.
-// Do NOT mix this reader with cin/scanf in the same program.
+// =====================================================================
+//  FAST I/O with fread / fwrite
+//  Only needed for ~10^6+ numbers. Usually this is enough (and much safer):
+//      ios::sync_with_stdio(false); cin.tie(nullptr);   +  '\n' instead of endl
+//  Do NOT mix these functions with cin / scanf / cout in the same program.
+//
+//  HOW TO USE
+//    ll x = readInt();            // next integer (may be negative)
+//    string s = readWord();       // next whitespace-separated word
+//    writeInt(x); writeChar('\n'); writeStr("YES\n");
+//    Output is flushed automatically when the program ends (atexit).
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
+using ll = long long;
 
-struct FastIn {
-    static const size_t BUFSZ = 1 << 16;
-    char buf[BUFSZ];
-    size_t len = 0, pos = 0;
+// ======================= COPY FROM HERE =======================
+char inBuf[1 << 16], outBuf[1 << 16];
+int inLen = 0, inPos = 0, outPos = 0;
 
-    // Next byte or -1 at end of input. Refills the buffer with one fread.
-    int get() {
-        if (pos == len) {
-            len = fread(buf, 1, BUFSZ, stdin);
-            pos = 0;
-            if (len == 0) return -1;
-        }
-        return (unsigned char)buf[pos++];
+int readChar() {                               // next byte, -1 at end of input
+    if (inPos == inLen) {
+        inLen = fread(inBuf, 1, sizeof(inBuf), stdin);
+        inPos = 0;
+        if (inLen <= 0) return -1;
     }
+    return inBuf[inPos++];
+}
 
-    // Read an integer (any integral type, may be negative). Returns false at EOF.
-    template<class T> bool read(T& x) {
-        int c = get();
-        while (c != -1 && c != '-' && (c < '0' || c > '9')) c = get();
-        if (c == -1) return false;
-        bool neg = false;
-        if (c == '-') { neg = true; c = get(); }
-        x = 0;
-        for (; c >= '0' && c <= '9'; c = get()) x = x * 10 + (c - '0');
-        if (neg) x = -x;
-        return true;
-    }
+ll readInt() {
+    int c = readChar();
+    while (c != '-' && (c < '0' || c > '9')) c = readChar();
+    bool neg = c == '-';
+    if (neg) c = readChar();
+    ll x = 0;
+    for (; c >= '0' && c <= '9'; c = readChar()) x = x * 10 + (c - '0');
+    return neg ? -x : x;
+}
 
-    // Read one whitespace-separated word. Returns false at EOF.
-    bool read(string& s) {
-        s.clear();
-        int c = get();
-        while (c != -1 && isspace(c)) c = get();
-        if (c == -1) return false;
-        for (; c != -1 && !isspace(c); c = get()) s.push_back((char)c);
-        return true;
-    }
+string readWord() {
+    int c = readChar();
+    while (c == ' ' || c == '\n' || c == '\r' || c == '\t') c = readChar();
+    string s;
+    for (; c != -1 && c != ' ' && c != '\n' && c != '\r' && c != '\t'; c = readChar()) s += (char)c;
+    return s;
+}
 
-    // Read a whole line (without the newline). Returns false at EOF.
-    bool read_line(string& s) {
-        s.clear();
-        int c = get();
-        if (c == -1) return false;
-        for (; c != -1 && c != '\n'; c = get()) if (c != '\r') s.push_back((char)c);
-        return true;
-    }
-};
+void flushOut() { fwrite(outBuf, 1, outPos, stdout); outPos = 0; }
 
-struct FastOut {
-    static const size_t BUFSZ = 1 << 16;
-    char buf[BUFSZ];
-    size_t pos = 0;
+void writeChar(char c) {
+    if (outPos == (int)sizeof(outBuf)) flushOut();
+    outBuf[outPos++] = c;
+}
 
-    // Write the buffer to stdout and empty it.
-    void flush() { fwrite(buf, 1, pos, stdout); pos = 0; }
+void writeStr(const string& s) { for (char c : s) writeChar(c); }
 
-    // Append one character.
-    void put(char c) { if (pos == BUFSZ) flush(); buf[pos++] = c; }
+void writeInt(ll x) {
+    if (x < 0) { writeChar('-'); x = -x; }
+    char tmp[24]; int k = 0;
+    do { tmp[k++] = '0' + x % 10; x /= 10; } while (x);
+    while (k) writeChar(tmp[--k]);
+}
 
-    // Append an integer (any integral type).
-    template<class T> void write(T x) {
-        if (x < 0) { put('-'); x = -x; }
-        char tmp[24]; int n = 0;
-        do { tmp[n++] = '0' + x % 10; x /= 10; } while (x);
-        while (n) put(tmp[--n]);
-    }
-
-    // Append a string.
-    void write(const string& s) { for (char c : s) put(c); }
-
-    // Flushes on destruction so you cannot forget it.
-    ~FastOut() { flush(); }
-};
+const int fastIoFlushAtExit = atexit(flushOut);    // flush when main returns
+// ======================= COPY UNTIL HERE ======================
 
 #ifdef LOCAL
 int main() {
-    FastIn in; FastOut out;
-    int n = 0; in.read(n);
-    long long s = 0;
-    for (int i = 0; i < n; i++) { long long x = 0; in.read(x); s += x; }
-    out.write(s); out.put('\n');            // for input "3\n1 -2 10" prints 9
+    int N = readInt();
+    ll s = 0;
+    for (int i = 0; i < N; i++) s += readInt();
+    writeInt(s); writeChar('\n');                  // input "3\n1 -2 10" prints 9
+    writeStr(readWord() + "!\n");                  // then "hello" prints hello!
 }
 #endif

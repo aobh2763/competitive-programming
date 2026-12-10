@@ -1,0 +1,33 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[gc/.style={rectangle, draw=grayD, fill=white, line width=0.9pt, minimum size=14mm, inner sep=0pt, align=center}]
+\def\s{1.6}
+\node[head] at (-0.8,1.85) {\texttt{minPathSum}: \texttt{dp[i][j] = g[i][j] + min(above, left)}};
+
+% left: the grid
+\node[font=\bfseries, text=muted] at (1.6,1.05) {grid \texttt{g}};
+\foreach \i/\row in {0/{1,3,1},1/{1,5,1},2/{4,2,1}}
+  \foreach \v [count=\j from 0] in \row
+    \node[gc, font=\large] at (\j*\s,-\i*\s) {\v};
+
+% right: dp table
+\begin{scope}[xshift=6.4cm]
+\node[font=\bfseries, text=muted] at (1.6,1.05) {\texttt{dp} (cheapest cost to reach the cell)};
+\foreach \i/\row in {0/{1,4,5},1/{2,7,6},2/{6,8,7}}
+  \foreach \v [count=\j from 0] in \row
+    \node[gc, font=\large\bfseries] (d\i\j) at (\j*\s,-\i*\s) {\v};
+\foreach \p in {00,01,02,12} \node[gc, col=green, font=\large\bfseries] at (d\p) {};
+\node[gc, col=green, font=\large\bfseries] at (d00) {1};
+\node[gc, col=green, font=\large\bfseries] at (d01) {4};
+\node[gc, col=green, font=\large\bfseries] at (d02) {5};
+\node[gc, col=green, font=\large\bfseries] at (d12) {6};
+\node[gc, col=orange, line width=2pt, font=\large\bfseries] (d22) at (2*\s,-2*\s) {7};
+\draw[arr, orangeD] (d12.south) -- (d22.north);
+\draw[arr, grayD] (d21.east) -- (d22.west);
+\node[note, anchor=north west] at (3*\s-0.3,-1.3) {
+  $\texttt{dp[2][2]} = 1 + \min(6, 8) = 7$\\[3pt]
+  \textcolor{greenD}{\textbf{green}}: the cheapest path\\ \textcolor{muted}{(walk back, always to the smaller neighbour)}};
+\end{scope}
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,30 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[
+  need/.style={font=\small, anchor=west, text=ink},
+  ans/.style={rectangle, rounded corners=4pt, line width=1pt, minimum height=7.5mm, inner xsep=6pt, font=\small\ttfamily\bfseries, anchor=west},
+]
+\node[head, font=\large\bfseries] at (0,1.0) {Which Number Theory tool?};
+\node[lbl, anchor=west] at (0,0.4) {the problem says\dots};
+\node[lbl, anchor=west] at (10.6,0.4) {use};
+\foreach \need/\ans/\file/\c [count=\k] in {
+  {“print it modulo $10^9+7$”, huge powers, divide mod $p$}/{power, invMod}/modular/blue,
+  {gcd / lcm, inverse mod a non-prime, $ax + by = c$}/{extGcd, modInverse}/gcd\_crt/blue,
+  {several “x mod m = r” conditions at once}/{crt, crtAll}/gcd\_crt/blue,
+  {count ways to choose / arrange, nCr mod $p$}/{combInit, nCr}/combinatorics/green,
+  {primes up to $10^7$, factor many numbers}/{sieveInit, factorSieve}/sieve/orange,
+  {primes in $[L, R]$ with $R \le 10^{12}$}/{segmentedSieve}/sieve/orange,
+  {factor / divisors of one number $\le 10^{12}$}/{trialFactor, getDivisors}/number\_functions/orange,
+  {is this $10^{18}$ number prime? factor it}/{isPrime, pollardFactor}/primality/orange,
+  {$n$-th term of a recurrence, $n \le 10^{18}$}/{matPow, linearRecurrence}/matrix\_expo/purple,
+  {combine two counts by their sum (convolution)}/{polyMultiply}/ntt/purple,
+  {solve $a^x = b \pmod m$}/{discreteLog}/discrete\_log/red}
+{
+  \node[need] at (0,-\k*0.72) {\need};
+  \node[ans, col=\c] at (10.6,-\k*0.72) {\ans};
+  \node[lbl, anchor=west] at (15.6,-\k*0.72) {\file};
+  \draw[grayD, densely dotted, line width=1pt] (9.9,-\k*0.72) -- (10.5,-\k*0.72);
+}
+\end{tikzpicture}
+\end{document}

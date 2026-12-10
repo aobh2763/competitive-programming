@@ -1,34 +1,78 @@
-# Suffix Array & LCP Array
+# Suffix Array + LCP
 
-**File:** `suffix_array.cpp`
+**Code:** [`suffix_array.cpp`](../code/suffix_array.cpp)
 
-## What it does
-- `suffix_array(s)`: the starting positions of all suffixes of `s` in sorted order.
-- `lcp_array(s, sa)`: `lcp[k]` = longest common prefix of the `k`-th and `(k+1)`-th suffix in that order (Kasai's algorithm).
-- `count_distinct_substrings`, `find_occurrences` (all matches of a pattern), `longest_repeated_substring`.
+> **In one sentence:** sort all suffixes of the string (`sa`), and record how many letters neighbouring suffixes share (`lcp`); most "about all substrings" questions become questions about these two arrays.
 
-## Use it when
-- Many queries on **one fixed text**: "where does pattern `p` occur?", "how many distinct substrings?", "longest repeated substring".
-- The problem is about **comparing suffixes** (lexicographically smallest rotation or suffix, k-th smallest substring).
-- You need a deterministic tool that does more than a single pattern search.
+---
 
-## Key facts
-- Sorted suffixes that share a prefix are **adjacent**. So all occurrences of a pattern form a contiguous range in the suffix array (`find_occurrences` finds it by binary search).
-- **Distinct substrings** = `n(n+1)/2 - sum(lcp)`.
-- **LCP of any two suffixes** `i` and `j` = minimum of `lcp` over the range between their ranks. Combine with a sparse table (`trees/sparse_table.cpp`) for O(1) queries.
-- **Longest common substring of `a` and `b`:** build the suffix array of `a + '#' + b` and take the maximum `lcp` between neighbours that come from different strings.
+## 1. When do I reach for it?
 
-## Complexity
-| Operation            | Time          |
-|----------------------|---------------|
-| `suffix_array`       | O(n log n)    |
-| `lcp_array`          | O(n)          |
-| `find_occurrences`   | O(m log n)    |
-| Memory               | O(n)          |
+- *"Number of distinct substrings"*.
+- *"Longest substring that appears at least twice / at least k times"*.
+- *"Longest common substring of a and b"*: suffix array of `a + '#' + b`.
+- Sum over all substrings of (number of occurrences)² or similar (123D): a stack over `lcp`.
+- Many pattern lookups in one fixed text: binary search in `sa`.
 
-## Pitfalls
-- The string must not contain `'\0'` (it is used as the sentinel).
-- When joining two strings use a separator character that appears in neither.
-- `lcp` has size `n - 1`: `lcp[k]` relates neighbours `k` and `k+1`.
-- For one pattern on one text, KMP or Z is simpler. Use the suffix array when you have many different queries.
-- For 1e6+ characters the O(n log n) doubling is fine but memory heavy (several int arrays). SA-IS or a suffix automaton are alternatives for tight limits.
+---
+
+## 2. The idea (in pictures)
+
+![suffix array of banana](images/sa_banana.png)
+
+Every substring is a **prefix of some suffix**. Sorting the suffixes puts equal prefixes next to
+each other, and `lcp` tells you how long the shared part is. `suffixArray` sorts by the first 1,
+2, 4, 8, … letters (each round sorts pairs of known ranks), so it's O(n log n).
+
+---
+
+## 3. How to use it
+
+| Call | Meaning | Time |
+|---|---|---|
+| `suffixArray(s)` | `sa[k]` = start of the k-th smallest suffix | O(n log n) |
+| `lcpArray(s, sa)` | `lcp[k]` = common prefix of suffixes `sa[k]` and `sa[k+1]` (size n−1) | O(n) |
+| `countDistinctSubstrings(s)` | `n(n+1)/2 − Σ lcp` | O(n log n) |
+| `saFind(s, sa, p)` | `{lo, hi}`: `p` occurs at `sa[lo..hi)` | O(\|p\| log n) |
+| `longestRepeated(s)` | longest substring occurring twice (may overlap) | O(n log n) |
+
+```cpp
+int main() {                       // longest common substring of a and b
+    string a, b; cin >> a >> b;
+    string s = a + '#' + b;
+    int A = a.size();
+    vector<int> sa = suffixArray(s), lcp = lcpArray(s, sa);
+    int best = 0;
+    for (int k = 0; k + 1 < (int)sa.size(); k++)
+        if ((sa[k] < A) != (sa[k + 1] < A)) best = max(best, lcp[k]);     // one from a, one from b
+    cout << best << "\n";
+}
+```
+
+---
+
+## 4. Tricks
+
+- **LCP of any two suffixes** `sa[i]` and `sa[j]` (i < j) = `min(lcp[i..j−1])`: put `lcp` in a [sparse table](../../Trees/notes/sparse_table.md).
+- **Substring appearing ≥ k times:** a window of `k` consecutive suffixes; its common prefix is the min of `k − 1` lcp values (sliding-window minimum).
+- **Sums over all substrings** (123D): every value of `lcp` is the height of a group of suffixes; use a monotonic stack to count how many substrings each group contributes.
+- **The k-th smallest distinct substring:** walk `sa` in order; suffix `sa[k]` adds `n − sa[k] − lcp[k−1]` new substrings.
+
+---
+
+## 5. Pitfalls
+
+- The string must not contain `'\0'` (used as the end marker).
+- `lcp` has `n − 1` entries, not `n`.
+- The separator in `a + '#' + b` must **not** appear in either string, otherwise a common prefix can run across it.
+- O(n log n) with n = 10⁶ is ~0.5 s; fine for a single string, careful with many test cases.
+
+---
+
+## 6. Practice (Codeforces, easiest first)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [271D Good Substrings](https://codeforces.com/problemset/problem/271/D) | 1800 | distinct substrings with a filter, via `sa` + `lcp` |
+| [123D String](https://codeforces.com/problemset/problem/123/D) | 2300 | stack over `lcp`, occurrences per substring |
+| [873F Forbidden Indices](https://codeforces.com/problemset/problem/873/F) | 2400 | max (length × count) over `lcp` groups |

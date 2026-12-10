@@ -1,0 +1,17 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[ch/.style={cell, font=\ttfamily\bfseries}, hb/.style={rectangle, rounded corners=3pt, line width=1pt, minimum height=8mm, inner xsep=5pt, font=\small}]
+\node[head] at (-1.8,1.7) {A string hash is a number in base $B$; substring hashes work like prefix sums};
+\foreach \c/\st [count=\i from 0] in {a/blue,b/blue,r/blue,a/blue,c/gray,a/gray,d/gray,a/green,b/green,r/green,a/green} {
+  \node[lbl] at (\i*0.9,0.8) {\i};
+  \node[ch, minimum width=8mm, col=\st] at (\i*0.9,0) {\c};
+}
+\node[note, anchor=north west] at (-1.8,-0.9) {
+  \texttt{h[i]} $=$ hash of the first $i$ letters $= s_0 B^{i-1} + s_1 B^{i-2} + \dots + s_{i-1}$ \;\;(mod $2^{61} - 1$)\\[4pt]
+  \textbf{hash(s[l, r))} $=$ \texttt{h[r]} $-$ \texttt{h[l]} $\cdot B^{\,r-l}$ \qquad \textcolor{muted}{(remove the first $l$ letters, shifted up by $r - l$ places)}\\[4pt]
+  \textcolor{blueD}{\texttt{hashGet(h, 0, 4)}} $=$ \textcolor{greenD}{\texttt{hashGet(h, 7, 11)}} \;$\Rightarrow$\; \texttt{abra} $=$ \texttt{abra}, checked in O(1).\\[4pt]
+  \textcolor{muted}{Equal strings always get equal hashes. Different strings collide with probability $\approx 10^{-18}$:}\\
+  \textcolor{muted}{the base $B$ is random, so no test can be built against it.}};
+\end{tikzpicture}
+\end{document}

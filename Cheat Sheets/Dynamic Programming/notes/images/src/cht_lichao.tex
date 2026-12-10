@@ -1,0 +1,27 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[x=0.9cm, y=0.55cm]
+\node[head] at (-0.5,8.6) {Li Chao insert: one node, two lines, which one stays?};
+\draw[grayD, line width=0.8pt] (0,0) -- (8,0);
+\foreach \x/\l in {0/l,4/mid,8/r} { \draw[grayD, line width=0.8pt] (\x,-0.2) -- (\x,0.2); \node[lbl, below] at (\x,-0.2) {\l}; }
+\draw[blueD, line width=1.6pt] (0,2) -- (8,6) node[right, font=\footnotesize\bfseries] {old line};
+\draw[orangeD, line width=1.6pt] (0,1) -- (8,8) node[right, font=\footnotesize\bfseries] {new line};
+\draw[grayD, dashed] (4,0) -- (4,8);
+\fill[blueD] (4,4) circle (3pt); \fill[orangeD] (4,4.5) circle (3pt);
+\fill[redD] (2.667,3.333) circle (3pt);
+\node[font=\scriptsize, text=redD, anchor=north west] at (2.6,3.0) {they cross here};
+
+\draw[decorate, decoration={brace, amplitude=5pt, mirror}, line width=1.1pt, orangeD] (0,-1.3) -- (4,-1.3)
+  node[midway, below=6pt, font=\footnotesize, text=orangeD, align=center] {left half: the new line\\ can still win here \textrightarrow\ go left};
+
+\node[note, anchor=north west] at (10.4,8.0) {
+  At $x = $ mid the \textcolor{blueD}{\textbf{old}} line is lower, so it \textbf{stays} in this node.\\[4pt]
+  Two lines cross at most \textbf{once}. The \textcolor{orangeD}{\textbf{new}} line is lower\\
+  at $l$, so the crossing (and the only place where the new line\\
+  can still win) is in the \textbf{left} half. Push it there, and repeat.\\[6pt]
+  One step per level \textrightarrow\ $O(\log \text{range})$ per insert.\\[6pt]
+  \textbf{Query} $x$: walk from the root down to $x$ and take the\\
+  minimum of the lines stored on that path.};
+\end{tikzpicture}
+\end{document}

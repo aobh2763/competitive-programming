@@ -1,0 +1,25 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\node[head] at (-1.2,2.6) {BFS from node 0: the graph is explored in \textbf{rings} of equal distance};
+\foreach \d/\c in {0/blue,1/green,2/orange,3/purple} {
+  \fill[\c F, rounded corners=10pt] (\d*2.6-0.9,-2.3) rectangle (\d*2.6+0.9,1.9);
+  \node[font=\footnotesize\bfseries, text=\c D] at (\d*2.6,1.55) {dist = \d};
+}
+\node[vtx, col=blue]   (0) at (0,-0.2) {0};
+\node[vtx, col=green]  (1) at (2.6,0.6) {1};
+\node[vtx, col=green]  (3) at (2.6,-1.2) {3};
+\node[vtx, col=orange] (2) at (5.2,0.6) {2};
+\node[vtx, col=orange] (4) at (5.2,-1.2) {4};
+\node[vtx, col=purple] (5) at (7.8,-0.2) {5};
+\draw[arr, blueD] (0) -- (1); \draw[arr, blueD] (0) -- (3);
+\draw[arr, blueD] (1) -- (2); \draw[arr, blueD] (3) -- (4);
+\draw[arr, blueD] (2) -- (5);
+\draw[tedge, dashed] (1) -- (3); \draw[tedge, dashed] (3) -- (2); \draw[tedge, dashed] (4) -- (5);
+\node[note, anchor=north west] at (-1.2,-2.7) {
+  \textcolor{blueD}{\textbf{arrows}} = the first time a node is reached (\texttt{bfsParent}); they form shortest paths.\\
+  \textcolor{muted}{dashed} = edges to nodes that were already reached: ignored.\\[4pt]
+  Queue order: \texttt{0 | 1 3 | 2 4 | 5}. \;A node is only pushed once, so BFS is $O(n + m)$.};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,19 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[ch/.style={cell, font=\ttfamily\bfseries}]
+\node[head] at (-1.8,2.3) {Manacher: inside a known palindrome, the right half mirrors the left half};
+\foreach \c/\st [count=\i from 0] in {x/gray,a/blue,b/blue,a/blue,c/orange,a/green,b/green,a/green,y/gray} {
+  \node[lbl] at (\i*1.05,0.8) {\i};
+  \node[ch, col=\st] at (\i*1.05,0) {\c};
+}
+\draw[decorate, decoration={brace, amplitude=6pt}, line width=1pt, orangeD] (1*1.05-0.45,1.15) -- (7*1.05+0.45,1.15) node[midway, above=6pt, font=\scriptsize, text=orangeD] {known palindrome $[l, r] = [1, 7]$, centre 4};
+\draw[decorate, decoration={brace, amplitude=5pt, mirror}, line width=1pt, blueD] (1*1.05-0.45,-0.55) -- (3*1.05+0.45,-0.55) node[midway, below=5pt, font=\scriptsize, text=blueD] {\texttt{aba} around $j = 2$};
+\draw[decorate, decoration={brace, amplitude=5pt, mirror}, line width=1pt, greenD] (5*1.05-0.45,-0.55) -- (7*1.05+0.45,-0.55) node[midway, below=5pt, font=\scriptsize, text=greenD] {so also around $i = 6$};
+\draw[arr, purpleD, bend right=30] (2*1.05,-1.35) to node[below, font=\scriptsize, text=purpleD] {mirror $j = l + r - i$} (6*1.05,-1.35);
+\node[note, anchor=north west] at (-1.8,-2.4) {
+  \texttt{palOdd[6]} starts at $\min(\texttt{palOdd[2]},\ r - i + 1) = \min(2, 2) = 2$ for free, then tries to grow:\\
+  \texttt{s[4]} $=$ \texttt{c} $\ne$ \texttt{s[8]} $=$ \texttt{y}, so it stays 2. \;Each extension pushes $r$ right, so the total is O($n$).\\[4pt]
+  \textcolor{muted}{\texttt{palOdd[i]} = number of odd palindromes centred at $i$ (= radius); \texttt{palEven} the same between $i - 1$ and $i$.}};
+\end{tikzpicture}
+\end{document}

@@ -1,48 +1,62 @@
-// DSU (Disjoint Set Union / Union-Find)
-// Path compression + union by size: ~O(alpha(n)) per op, effectively O(1).
-// Uses: connected components, Kruskal's MST (sort edges, unite if find differs),
-//       cycle detection, offline connectivity.
+// =====================================================================
+//  DSU  (Disjoint Set Union, a.k.a. Union-Find)
+//  Keeps groups of items. Merge two groups / "same group?" in ~O(1).
+//  Nodes are 0..n-1.
+//
+//  HOW TO USE
+//    dsuInit(n);              // every node alone in its own group
+//    dsuUnite(a, b);          // merge the groups of a and b
+//                             //   returns false if they were already together
+//    dsuSame(a, b);           // true if a and b are in the same group
+//    dsuGroupSize(v);         // how many nodes are in v's group
+//    dsuGroups                // current number of groups (a variable)
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
 
-struct DSU {
-    vector<int> p, sz;      // p[v] = parent (p[root] = root), sz[root] = component size
-    int comps;              // current number of components
+// ======================= COPY FROM HERE =======================
+vector<int> dsuParent, dsuSize;
+int dsuGroups;
 
-    // n singleton components, nodes 0..n-1.
-    DSU(int n) : p(n), sz(n, 1), comps(n) { iota(p.begin(), p.end(), 0); }
+void dsuInit(int cnt) {
+    dsuParent.resize(cnt);
+    for (int i = 0; i < cnt; i++) dsuParent[i] = i;   // everyone is their own boss
+    dsuSize.assign(cnt, 1);
+    dsuGroups = cnt;
+}
 
-    // Root of v's component, with path compression (iterative, no stack risk).
-    int find(int v) {
-        while (p[v] != v) v = p[v] = p[p[v]];
-        return v;
+// The "boss" (root) of v's group. Also flattens the path (path compression).
+int dsuFind(int v) {
+    while (dsuParent[v] != v) {
+        dsuParent[v] = dsuParent[dsuParent[v]];   // skip a level
+        v = dsuParent[v];
     }
+    return v;
+}
 
-    // Merge the components of a and b. Returns false if already in the same one.
-    bool unite(int a, int b) {
-        a = find(a); b = find(b);
-        if (a == b) return false;
-        if (sz[a] < sz[b]) swap(a, b);
-        p[b] = a;
-        sz[a] += sz[b];
-        comps--;
-        return true;
-    }
+bool dsuUnite(int a, int b) {
+    a = dsuFind(a);
+    b = dsuFind(b);
+    if (a == b) return false;                     // already together
+    if (dsuSize[a] < dsuSize[b]) swap(a, b);      // small group joins big group
+    dsuParent[b] = a;
+    dsuSize[a] += dsuSize[b];
+    dsuGroups--;
+    return true;
+}
 
-    // True if a and b are in the same component.
-    bool same(int a, int b) { return find(a) == find(b); }
+bool dsuSame(int a, int b) { return dsuFind(a) == dsuFind(b); }
 
-    // Size of v's component.
-    int size(int v) { return sz[find(v)]; }
-};
+int dsuGroupSize(int v) { return dsuSize[dsuFind(v)]; }
+// ======================= COPY UNTIL HERE ======================
 
 #ifdef LOCAL
 int main() {
-    DSU d(6);
-    d.unite(0, 1); d.unite(1, 2); d.unite(3, 4);
-    cout << d.same(0, 2) << "\n";   // 1
-    cout << d.same(0, 3) << "\n";   // 0
-    cout << d.size(1) << "\n";      // 3
-    cout << d.comps << "\n";        // 3
+    dsuInit(6);
+    dsuUnite(0, 1); dsuUnite(1, 2); dsuUnite(3, 4);
+    cout << dsuSame(0, 2) << "\n";      // 1
+    cout << dsuSame(0, 3) << "\n";      // 0
+    cout << dsuGroupSize(1) << "\n";    // 3
+    cout << dsuGroups << "\n";          // 3   ({0,1,2} {3,4} {5})
 }
 #endif

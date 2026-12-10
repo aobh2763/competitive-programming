@@ -1,0 +1,43 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[up/.style={arr, blueD, shorten >=1pt, shorten <=1pt}, boss/.style={vtx, col=green}]
+\def\g{1.15}
+% ---- panel 1
+\begin{scope}
+\node[head] at (-0.5,1.1) {\texttt{dsuInit(6)}};
+\foreach \i in {0,...,5} \node[boss] at (\i*\g,0) {\i};
+\node[lbl, anchor=west] at (-0.5,-1.0) {everyone is their own boss \textbf{\textcolor{muted}{(6 groups)}}};
+\end{scope}
+% ---- panel 2
+\begin{scope}[xshift=8.4cm]
+\node[head] at (-0.5,1.1) {\texttt{dsuUnite(0, 1)}};
+\node[boss] (a0) at (0.55,0) {0}; \node[vtx] (a1) at (0.55,-1.4) {1};
+\draw[up] (a1) -- (a0);
+\foreach \i/\x in {2/2.3,3/3.45,4/4.6,5/5.75} \node[boss] at (\x,0) {\i};
+\node[lbl, anchor=west] at (-0.5,-2.35) {1 now points to its boss 0 \textbf{\textcolor{muted}{(5 groups)}}};
+\end{scope}
+% ---- panel 3
+\begin{scope}[yshift=-4.4cm]
+\node[head] at (-0.5,1.1) {\texttt{dsuUnite(1, 2)}};
+\node[boss] (b0) at (1.0,0) {0}; \node[vtx] (b1) at (0.3,-1.4) {1}; \node[vtx, col=orange] (b2) at (1.7,-1.4) {2};
+\draw[up] (b1) -- (b0); \draw[arr, orangeD] (b2) -- (b0);
+\foreach \i/\x in {3/3.45,4/4.6,5/5.75} \node[boss] at (\x,0) {\i};
+\node[lbl, anchor=west, align=left] at (-0.5,-2.55) {boss of 1 is 0 (size 2), boss of 2 is 2 (size 1)\\
+  $\Rightarrow$ the \textbf{smaller} group joins the bigger one};
+\end{scope}
+% ---- panel 4
+\begin{scope}[xshift=8.4cm, yshift=-4.4cm]
+\node[head] at (-0.5,1.1) {\texttt{dsuUnite(3, 4)}};
+\node[boss] (c0) at (1.0,0) {0}; \node[vtx] (c1) at (0.3,-1.4) {1}; \node[vtx] (c2) at (1.7,-1.4) {2};
+\draw[up] (c1) -- (c0); \draw[up] (c2) -- (c0);
+\node[boss] (c3) at (3.45,0) {3}; \node[vtx, col=orange] (c4) at (3.45,-1.4) {4};
+\draw[arr, orangeD] (c4) -- (c3);
+\node[boss] at (5.75,0) {5};
+\node[lbl, anchor=west] at (-0.5,-2.35) {groups: \{0,1,2\}\; \{3,4\}\; \{5\} \textbf{\textcolor{muted}{(3 groups)}}};
+\end{scope}
+% legend
+\node[boss, minimum size=5mm] at (0,-7.8) {};  \node[note] at (0.4,-7.8) {boss (root): \texttt{dsuParent[v] == v}};
+\node[vtx, minimum size=5mm] at (6.2,-7.8) {}; \node[note] at (6.6,-7.8) {member: arrow points to its parent};
+\end{tikzpicture}
+\end{document}

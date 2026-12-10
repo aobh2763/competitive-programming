@@ -1,65 +1,54 @@
-// Bellman-Ford: single-source shortest paths with NEGATIVE edges.
-// O(n * m). Detects negative cycles reachable from the source.
-// Nodes whose distance is -INF are affected by (reachable from) a negative cycle.
+// =====================================================================
+//  BELLMAN-FORD — shortest paths when weights can be NEGATIVE
+//  Also finds which nodes are affected by a negative cycle.
+//
+//  HOW TO USE
+//    vector<Edge> edges;  edges.push_back({u, v, w});      // DIRECTED edge u -> v
+//    vector<ll> d = bellmanFord(n, edges, src);
+//      d[v] == INF   : v cannot be reached
+//      d[v] == -INF  : a negative cycle can make the path to v as cheap as you want
+//      otherwise     : the cheapest cost src -> v
+//
+//  O(n * m). Fine up to n * m ~ 1e7–1e8.
+//  An UNDIRECTED negative edge is a negative cycle by itself (go back and forth).
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
 
+// --- your solution probably already has these (don't copy twice) ---
 const ll INF = LLONG_MAX / 4;
+struct Edge { int u, v; ll w; };
 
-struct BellmanFord {
-    struct Edge { int u, v; ll w; };
-    int n;
-    vector<Edge> edges;
-
-    // Graph with n nodes (0-indexed), edge list representation.
-    BellmanFord(int n = 0) : n(n) {}
-
-    // Add directed edge u -> v (weight w may be negative).
-    // For an undirected NEGATIVE edge you get a negative cycle, so don't.
-    void add_edge(int u, int v, ll w) { edges.push_back({u, v, w}); }
-
-    // Distances from src. INF = unreachable, -INF = "arbitrarily small" (negative cycle).
-    // Returns true if a negative cycle is reachable from src.
-    bool run(int src, vector<ll>& dist) {
-        dist.assign(n, INF);
-        dist[src] = 0;
-        // Phase 1: n - 1 rounds of relaxation (stop early if nothing changes).
-        for (int i = 0; i < n - 1; i++) {
-            bool changed = false;
-            for (auto& e : edges)
-                if (dist[e.u] < INF && dist[e.u] != -INF && dist[e.u] + e.w < dist[e.v]) {
-                    dist[e.v] = dist[e.u] + e.w;
-                    changed = true;
-                }
-            if (!changed) return false;
-        }
-        // Phase 2: anything that can still be relaxed is on / behind a negative cycle.
-        // Run n more rounds so the -INF mark spreads to every reachable node.
-        bool neg = false;
-        for (int i = 0; i < n; i++)
-            for (auto& e : edges) {
-                if (dist[e.u] == INF) continue;
-                if (dist[e.u] == -INF) {
-                    if (dist[e.v] != -INF) { dist[e.v] = -INF; neg = true; }
-                } else if (dist[e.u] + e.w < dist[e.v]) {
-                    dist[e.v] = -INF;
-                    neg = true;
-                }
-            }
-        return neg;
+// ======================= COPY FROM HERE =======================
+// Round 1..n-1: try every edge ("relax"): if going through it is cheaper, take it.
+// A shortest path has at most n-1 edges, so n-1 rounds are enough... unless there is a
+// negative cycle. Then n more rounds: whatever still improves is behind a negative cycle.
+vector<ll> bellmanFord(int N, const vector<Edge>& edges, int src) {
+    vector<ll> d(N, INF);
+    d[src] = 0;
+    for (int round = 0; round < N - 1; round++) {
+        bool changed = false;
+        for (auto& e : edges)
+            if (d[e.u] < INF && d[e.u] + e.w < d[e.v]) { d[e.v] = d[e.u] + e.w; changed = true; }
+        if (!changed) return d;             // nothing moves: done early, no negative cycle
     }
-};
+    for (int round = 0; round < N; round++)  // spread -INF to everything a cycle can reach
+        for (auto& e : edges) {
+            if (d[e.u] == INF) continue;
+            if (d[e.u] == -INF || d[e.u] + e.w < d[e.v]) d[e.v] = -INF;
+        }
+    return d;
+}
+// ======================= COPY UNTIL HERE ======================
 
 #ifdef LOCAL
 int main() {
-    BellmanFord g(5);
-    g.add_edge(0, 1, 4); g.add_edge(0, 2, 5); g.add_edge(1, 2, -3); g.add_edge(2, 3, 2);
-    vector<ll> d;
-    bool neg = g.run(0, d);
-    cout << neg << " " << d[3] << "\n";            // 0 3
-    g.add_edge(3, 1, -1);                          // cycle 1->2->3->1 = -2
-    neg = g.run(0, d);
-    cout << neg << " " << (d[3] == -INF) << " " << (d[4] == INF) << "\n";  // 1 1 1
+    vector<Edge> edges = {{0, 1, 4}, {0, 2, 5}, {1, 2, -3}, {2, 3, 2}};
+    vector<ll> d = bellmanFord(5, edges, 0);
+    cout << d[3] << " " << (d[4] == INF) << "\n";             // 3 1
+    edges.push_back({3, 1, -1});                               // cycle 1->2->3->1 costs -2
+    d = bellmanFord(5, edges, 0);
+    cout << (d[3] == -INF) << " " << (d[0] == 0) << "\n";     // 1 1
 }
 #endif

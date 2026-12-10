@@ -1,89 +1,108 @@
-// Li Chao tree: maintain a set of lines y = m*x + b, add lines in any order,
-// and query the MINIMUM value at any integer x in [lo, hi]. O(log(hi - lo)) per operation.
-// Speeds up DPs of the form   dp[i] = min over j < i of ( dp[j] + b_j + m_j * x_i )
-// (the cost splits into a part depending on j and a part multiplying something about i).
-// For a MAXIMUM query add the negated lines and negate the answer.
-// Values must stay within ~4e18: keep |m * x| + |b| below that.
+// =====================================================================
+//  CONVEX HULL TRICK with a LI CHAO TREE
+//  Keep a set of lines y = m*x + b. Add lines in ANY order and ask
+//  "what is the MINIMUM y over all lines at this x?" — both in O(log range).
+//
+//  It speeds up DPs that look like
+//      dp[i] = min over j < i of ( dp[j] + something(j) * something(i) + ... )
+//  Rewrite the inside as  m_j * x_i + b_j  : every j becomes a LINE, every i a QUERY.
+//  O(n^2) -> O(n log range).
+//
+//  HOW TO USE
+//    lcInit(lo, hi);          // queries will be at integer x in [lo, hi]
+//    lcAddLine(m, b);         // add the line y = m*x + b
+//    lcQuery(x);              // min over all lines at x  (LC_INF if no line yet)
+//
+//  Need the MAXIMUM? Add (-m, -b) and use -lcQuery(x).
+//  Keep |m * x| + |b| below ~4e18 or it overflows.
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
 
-const ll LINF = 4e18;
+// ======================= COPY FROM HERE =======================
+const ll LC_INF = 4e18;
 
-struct Line {
-    ll m, b;
-    // Value of the line at x.
-    ll eval(ll x) const { return m * x + b; }
-};
+ll lcLo, lcHi;
+vector<ll> lcM, lcB;          // the line stored in each node
+vector<int> lcLeft, lcRight;  // children (-1 = not created yet)
 
-struct LiChao {
-    ll lo, hi;
-    struct Node { Line ln{0, LINF}; int l = -1, r = -1; };
-    vector<Node> t;
+int lcNewNode() {
+    lcM.push_back(0); lcB.push_back(LC_INF);        // "no line": y = LC_INF everywhere
+    lcLeft.push_back(-1); lcRight.push_back(-1);
+    return lcM.size() - 1;
+}
 
-    // Tree over integer queries x in [lo, hi]. Nodes are created lazily.
-    LiChao(ll lo, ll hi) : lo(lo), hi(hi), t(1) {}
+void lcInit(ll lo, ll hi) {
+    lcLo = lo; lcHi = hi;
+    lcM.clear(); lcB.clear(); lcLeft.clear(); lcRight.clear();
+    lcNewNode();                                     // node 0 = root, covers [lo, hi]
+}
 
-    // Insert a line. Walk down: at every node keep the line that is better in the middle,
-    // push the loser into the half where it could still win. O(log(hi - lo))
-    void add_line(Line nw) {
-        int idx = 0;
-        ll l = lo, r = hi;
-        while (true) {
-            ll m = l + (r - l) / 2;
-            bool left_better = nw.eval(l) < t[idx].ln.eval(l);
-            bool mid_better = nw.eval(m) < t[idx].ln.eval(m);
-            if (mid_better) swap(t[idx].ln, nw);
-            if (l == r) return;
-            if (left_better != mid_better) {              // crossing is in the left half
-                if (t[idx].l == -1) { t[idx].l = t.size(); t.push_back(Node()); }
-                idx = t[idx].l; r = m;
-            } else {                                      // crossing is in the right half
-                if (t[idx].r == -1) { t[idx].r = t.size(); t.push_back(Node()); }
-                idx = t[idx].r; l = m + 1;
-            }
+ll lcEval(ll m, ll b, ll x) { return m * x + b; }
+
+// Walk down from the root. Each node keeps the line that is lower at its MIDDLE; the other
+// line can only still win on one side, so it continues into that half only.
+void lcAddLine(ll m, ll b) {
+    int node = 0;
+    ll l = lcLo, r = lcHi;
+    while (true) {
+        ll mid = l + (r - l) / 2;
+        bool newWinsLeft = lcEval(m, b, l) < lcEval(lcM[node], lcB[node], l);
+        bool newWinsMid  = lcEval(m, b, mid) < lcEval(lcM[node], lcB[node], mid);
+        if (newWinsMid) { swap(m, lcM[node]); swap(b, lcB[node]); }   // keep the mid-winner here
+        if (l == r) return;
+        if (newWinsLeft != newWinsMid) {             // the loser can still win on the LEFT
+            if (lcLeft[node] == -1) { int c = lcNewNode(); lcLeft[node] = c; }
+            node = lcLeft[node]; r = mid;
+        } else {                                     // ... or on the RIGHT
+            if (lcRight[node] == -1) { int c = lcNewNode(); lcRight[node] = c; }
+            node = lcRight[node]; l = mid + 1;
         }
     }
+}
 
-    // Minimum over all inserted lines at x (LINF if no line was added). O(log(hi - lo))
-    ll query(ll x) const {
-        ll best = LINF;
-        int idx = 0;
-        ll l = lo, r = hi;
-        while (idx != -1) {
-            best = min(best, t[idx].ln.eval(x));
-            if (l == r) break;
-            ll m = l + (r - l) / 2;
-            if (x <= m) { idx = t[idx].l; r = m; }
-            else        { idx = t[idx].r; l = m + 1; }
-        }
-        return best;
+// The answer at x is the best line among the nodes on the path root -> x.
+ll lcQuery(ll x) {
+    ll best = LC_INF;
+    int node = 0;
+    ll l = lcLo, r = lcHi;
+    while (node != -1) {
+        best = min(best, lcEval(lcM[node], lcB[node], x));
+        if (l == r) break;
+        ll mid = l + (r - l) / 2;
+        if (x <= mid) { node = lcLeft[node]; r = mid; }
+        else          { node = lcRight[node]; l = mid + 1; }
     }
-};
+    return best;
+}
+// ======================= COPY UNTIL HERE ======================
 
-// Example DP: split the sorted positions x[0..n) into consecutive groups; a group [j, i)
-// costs (x[i-1] - x[j])^2 + C. Minimise the total. dp[i] = min_j dp[j] + (x[i-1]-x[j])^2 + C.
-// Expand: dp[j] + x[j]^2 - 2*x[j]*x[i-1] + x[i-1]^2 + C  => line (m = -2x[j], b = dp[j] + x[j]^2)
-// queried at x[i-1]. O(n log range) instead of O(n^2). (x must satisfy |x| <= ~1e9.)
-ll split_cost_dp(const vector<ll>& x, ll C) {
-    int n = x.size();
-    LiChao lc(*min_element(x.begin(), x.end()), *max_element(x.begin(), x.end()));
-    vector<ll> dp(n + 1, 0);
-    lc.add_line({-2 * x[0], dp[0] + x[0] * x[0]});
-    for (int i = 1; i <= n; i++) {
-        dp[i] = lc.query(x[i - 1]) + x[i - 1] * x[i - 1] + C;
-        if (i < n) lc.add_line({-2 * x[i], dp[i] + x[i] * x[i]});
+// ----- Worked example (see the note) -----
+// Sorted points x[0..n-1]; cut them into consecutive groups. A group x[j..i-1] costs
+// (x[i-1] - x[j])^2 + C. Minimise the total.
+//   dp[i] = min over j < i of  dp[j] + (x[i-1] - x[j])^2 + C
+//         = min over j of  [ (-2 x[j]) * x[i-1] + (dp[j] + x[j]^2) ]  +  x[i-1]^2 + C
+//                            \_ slope m_j _/        \_ intercept b_j _/
+ll splitCost(const vector<ll>& x, ll C) {
+    int cnt = x.size();
+    lcInit(*min_element(x.begin(), x.end()), *max_element(x.begin(), x.end()));
+    vector<ll> dp(cnt + 1, 0);
+    lcAddLine(-2 * x[0], dp[0] + x[0] * x[0]);              // j = 0
+    for (int i = 1; i <= cnt; i++) {
+        dp[i] = lcQuery(x[i - 1]) + x[i - 1] * x[i - 1] + C;
+        if (i < cnt) lcAddLine(-2 * x[i], dp[i] + x[i] * x[i]);   // j = i becomes a line
     }
-    return dp[n];
+    return dp[cnt];
 }
 
 #ifdef LOCAL
 int main() {
-    LiChao lc(-10, 10);
-    lc.add_line({2, 1});            // y = 2x + 1
-    lc.add_line({-1, 5});           // y = -x + 5
-    lc.add_line({0, 3});            // y = 3
-    cout << lc.query(0) << " " << lc.query(4) << " " << lc.query(-5) << "\n";   // 1 1 -9
-    cout << split_cost_dp({1, 2, 3, 10, 11, 12}, 5) << "\n";       // 18
+    lcInit(-10, 10);
+    lcAddLine(2, 1);     // y = 2x + 1
+    lcAddLine(-1, 5);    // y = -x + 5
+    lcAddLine(0, 3);     // y = 3
+    cout << lcQuery(0) << " " << lcQuery(4) << " " << lcQuery(-5) << "\n";   // 1 1 -9
+    cout << splitCost({1, 2, 3, 10, 11, 12}, 5) << "\n";                       // 18
 }
 #endif

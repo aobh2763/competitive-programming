@@ -1,0 +1,22 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\node[head] at (-0.6,1.3) {Stars and bars: \;$x_1 + x_2 + x_3 = 5$ with every $x_i \ge 0$};
+\foreach \i/\t in {0/s,1/s,2/b,3/s,4/b,5/s,6/s} {
+  \if\t s \fill[orangeD] (\i*0.9,0) circle (0.2);
+  \else \draw[blueD, line width=3pt] (\i*0.9,-0.45) -- (\i*0.9,0.45); \fi
+}
+\draw[decorate, decoration={brace, amplitude=5pt, mirror}, line width=1pt, grayD] (-0.3,-0.65) -- (1.2,-0.65) node[midway, below=6pt, font=\footnotesize] {$x_1 = 2$};
+\draw[decorate, decoration={brace, amplitude=5pt, mirror}, line width=1pt, grayD] (2.4,-0.65) -- (3.0,-0.65) node[midway, below=6pt, font=\footnotesize] {$x_2 = 1$};
+\draw[decorate, decoration={brace, amplitude=5pt, mirror}, line width=1pt, grayD] (4.2,-0.65) -- (5.7,-0.65) node[midway, below=6pt, font=\footnotesize] {$x_3 = 2$};
+\node[note, anchor=north west] at (7.0,0.9) {
+  5 \textcolor{orangeD}{\textbf{stars}} and $3 - 1 = 2$ \textcolor{blueD}{\textbf{bars}} in a row of 7 places.\\
+  Every arrangement is exactly one solution\\
+  (stars before the 1st bar = $x_1$, and so on).\\[6pt]
+  Answer = choose where the 2 bars go:\\
+  \qquad $C(5 + 3 - 1,\; 3 - 1) = C(7, 2) = 21$ \;= \texttt{starsBars(5, 3)}\\[6pt]
+  \textcolor{muted}{Every $x_i \ge 1$ instead? Give each one 1 first:}\\
+  \textcolor{muted}{\texttt{starsBars(n - k, k)}.}};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,38 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[gc/.style={rectangle, draw=grayD, line width=0.8pt, minimum size=9.5mm, inner sep=0pt, font=\scriptsize}]
+\def\s{1.0}
+\node[head] at (-1.2,1.5) {Interval DP fills \texttt{dp[i][j]} by \textbf{length}: diagonal after diagonal};
+
+\foreach \j in {0,...,4} \node[lbl, font=\footnotesize\bfseries] at (\j*\s,0.7) {j=\j};
+\foreach \i in {0,...,4} \node[lbl, font=\footnotesize\bfseries, anchor=east] at (-0.6,-\i*\s) {i=\i};
+\foreach \i in {0,...,4} \foreach \j in {0,...,4} {
+  \pgfmathtruncatemacro\len{\j-\i+1}
+  \ifnum\len<1 \node[gc, fill=grayF, draw=grayF] at (\j*\s,-\i*\s) {};
+  \else\ifnum\len=1 \node[gc, fill=grayF] at (\j*\s,-\i*\s) {0};
+  \else\ifnum\len=2 \node[gc, col=blue] at (\j*\s,-\i*\s) {len 2};
+  \else\ifnum\len=3 \node[gc, col=green] at (\j*\s,-\i*\s) {len 3};
+  \else\ifnum\len=4 \node[gc, col=orange] at (\j*\s,-\i*\s) {len 4};
+  \else \node[gc, col=red, line width=1.8pt] (ans) at (\j*\s,-\i*\s) {\textbf{answer}};
+  \fi\fi\fi\fi\fi
+}
+\node[lbl, anchor=north] at (2*\s,-4.65) {\textcolor{muted}{diagonal = base case $[i, i]$}};
+
+% split picture
+\begin{scope}[xshift=7.4cm, yshift=-0.6cm]
+\node[font=\bfseries, anchor=west] at (-0.4,0.7) {Each cell tries every split point $k$};
+\foreach \x [count=\c from 0] in {i,,,k,,,j} {}
+\draw[col=red, rounded corners=3pt, line width=1.1pt] (-0.4,-0.3) rectangle (6.8,0.3);
+\node[font=\footnotesize\bfseries, text=redD] at (3.2,0) {segment $[i, j]$};
+\draw[col=blue, rounded corners=3pt, line width=1.1pt] (-0.4,-1.3) rectangle (3.1,-0.7);
+\node[font=\footnotesize\bfseries, text=blueD] at (1.35,-1.0) {$[i, k]$ \;(shorter: ready)};
+\draw[col=green, rounded corners=3pt, line width=1.1pt] (3.3,-1.3) rectangle (6.8,-0.7);
+\node[font=\footnotesize\bfseries, text=greenD] at (5.05,-1.0) {$[k{+}1, j]$ \;(shorter: ready)};
+\node[note, anchor=north west] at (-0.4,-1.8) {
+  $\texttt{dp[i][j]} = \min_{i \le k < j}\big(\texttt{dp[i][k]} + \texttt{dp[k+1][j]} + \text{cost}(i, k, j)\big)$\\[6pt]
+  Both pieces are \textbf{shorter}, so they were filled on an earlier diagonal.\\
+  $n^2$ cells $\times$ $n$ split points $= O(n^3)$ \textcolor{muted}{(fine up to $n \approx 400$)}};
+\end{scope}
+\end{tikzpicture}
+\end{document}

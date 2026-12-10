@@ -1,0 +1,20 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[bc/.style={rectangle, draw=grayD, line width=0.8pt, minimum width=14mm, minimum height=8mm, inner sep=0pt, font=\small}]
+\node[head] at (-1.6,1.6) {Baby-step giant-step: \;find $x$ with $2^x \equiv 8 \pmod{13}$, \;$s = 4$, \;$x = i \cdot s - j$};
+\node[font=\bfseries, text=blueD, anchor=east] at (-1.0,0) {baby: $8 \cdot 2^j$};
+\foreach \j/\v in {0/8,1/3,2/6,3/12,4/11} { \node[lbl] at (\j*1.6,0.7) {$j = \j$}; \node[bc, col=blue] (b\j) at (\j*1.6,0) {\v}; }
+\node[font=\bfseries, text=orangeD, anchor=east] at (-1.0,-1.6) {giant: $2^{4i}$};
+\foreach \i/\v in {1/3,2/9,3/1,4/3} { \node[lbl] at (\i*1.6-1.6,-2.3) {$i = \i$}; \node[bc, col=orange] (g\i) at (\i*1.6-1.6,-1.6) {\v}; }
+\node[bc, col=green, line width=1.8pt] at (b1) {3};
+\node[bc, col=green, line width=1.8pt] at (g1) {3};
+\draw[arr, greenD] (g1) -- (b1) node[midway, right, font=\footnotesize, text=greenD] {match};
+\node[note, anchor=north west] at (7.8,1.0) {
+  $2^{4 \cdot 1} = 3 = 8 \cdot 2^1$ \;\textrightarrow\; $2^{4 - 1} = 8$, so $x = 1 \cdot 4 - 1 = \mathbf{3}$.\\[6pt]
+  Store $s \approx \sqrt m$ baby values in a hash map,\\
+  then try $s$ giant values: $O(\sqrt m)$ instead of $O(m)$.\\[6pt]
+  \textcolor{muted}{Check: $2^3 = 8$. The first giant step that}\\
+  \textcolor{muted}{matches gives the smallest $x$.}};
+\end{tikzpicture}
+\end{document}

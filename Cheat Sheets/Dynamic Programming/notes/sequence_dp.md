@@ -1,51 +1,94 @@
-# Sequence DP: LCS, Edit Distance, Palindromes, LIS
+# Sequence DP (LCS, edit distance, LIS)
 
-**File:** `sequence_dp.cpp`
+**Code:** [`sequence_dp.cpp`](../code/sequence_dp.cpp)
 
-## What it does
-- `lcs`: longest common **subsequence** of two strings (returns the string itself).
-- `edit_distance`: fewest insert/delete/replace operations to turn `a` into `b`.
-- `longest_palindromic_subsequence`: longest palindrome you can get by deleting characters.
-- `longest_common_substring`: longest common **contiguous** piece.
-- `lis_indices`: one longest strictly increasing subsequence (positions).
+> **In one sentence:** for two strings, `dp[i][j]` = the answer for the first `i` letters of `a` and the first `j` letters of `b`; each cell looks only at its three neighbours up, left and diagonal.
 
-## Use it when
-- Two sequences are compared: "how similar are they?", diff tools, spell checking.
-- "Delete the fewest characters to make X": it is usually `n - LCS` of something.
-- "Longest increasing / chain / nested sequence".
+---
 
-## Subsequence vs substring
-- **Subsequence:** characters in order, gaps allowed (`ace` is a subsequence of `abcde`).
-- **Substring:** consecutive characters (`bcd`).
+## 1. When do I reach for it?
 
-## The tables
-| Problem                | State                                  | Transition                                      |
-|------------------------|----------------------------------------|-------------------------------------------------|
-| LCS                    | `dp[i][j]` for prefixes `a[0..i)`, `b[0..j)` | match: `dp[i-1][j-1] + 1`, else `max(dp[i-1][j], dp[i][j-1])` |
-| Edit distance          | same prefixes                          | `min(delete, insert, replace-or-match)`         |
-| Palindromic subsequence| `dp[i][j]` for the window `s[i..j]`    | ends equal: `dp[i+1][j-1] + 2`, else `max(dp[i+1][j], dp[i][j-1])` |
-| Common substring       | suffix length ending at `(i, j)`       | match: `prev + 1`, else `0` (answer = max cell) |
+- *"Longest common subsequence"*, *"fewest operations to turn a into b"* (insert / delete / replace).
+- *"Longest palindromic subsequence"* of one string.
+- *"Longest common substring"* (contiguous).
+- *"Longest increasing subsequence"*, *"fewest elements to delete so the array becomes sorted"* (= n − LIS).
 
-## Complexity
-| Function                          | Time        | Memory     |
-|-----------------------------------|-------------|------------|
-| `lcs`                             | O(n * m)    | O(n * m)   |
-| `edit_distance`                   | O(n * m)    | O(m)       |
-| `longest_palindromic_subsequence` | O(n^2)      | O(n^2)     |
-| `longest_common_substring`        | O(n * m)    | O(m)       |
-| `lis_indices`                     | O(n log n)  | O(n)       |
+Words to keep apart:
 
-## Tricks
-- **Shortest common supersequence** length = `n + m - LCS`.
-- **Minimum deletions to make a palindrome** = `n - LPS`.
-- **LPS = LCS of the string and its reverse.**
-- **LCS of two permutations** reduces to LIS (map positions), which gives O(n log n).
-- **LIS non-decreasing:** replace the strict `<` with `<=` in the comparison (see `lis_length` in `utilities/array_utils.cpp`).
-- **Weighted edit costs:** replace the `+ 1` terms with the problem's costs.
+- **subsequence** = keep some elements in order, gaps allowed (`ace` in `abcde`)
+- **substring / subarray** = one contiguous piece (`bcd` in `abcde`)
 
-## Pitfalls
-- DP tables are **(n+1) x (m+1)**: row 0 and column 0 are the empty prefix (base cases).
-- `lcs` backtracking has several correct answers when ties exist. Any one is valid.
-- A 5,000 x 5,000 int table is 100 MB. Roll the rows if you only need the length.
-- `lis_indices` is strictly increasing. For equal values allowed, use `upper_bound` logic.
-- The functions take `string`. For `vector<int>` sequences, copy the code and change the types.
+---
+
+## 2. The idea (in pictures)
+
+**LCS.** Fill the table row by row. Equal letters → the diagonal plus 1; otherwise the better of
+dropping the last letter of `a` (up) or of `b` (left). To get the string itself, walk back from the
+corner: every diagonal step on equal letters is one letter of the answer.
+
+![LCS table and walk-back](images/seq_lcs.png)
+
+**Edit distance.** Same table, three arrows into each cell, take the cheapest:
+
+![edit distance transitions](images/seq_edit.png)
+
+**LIS in O(n log n).** Keep `tails[k]` = the smallest possible last element of an increasing run of
+length `k+1`. `tails` is always sorted, so a binary search finds where each new element goes:
+
+![LIS tails evolution](images/seq_lis.png)
+
+---
+
+## 3. How to use it
+
+| Call | Meaning | Time |
+|---|---|---|
+| `lcs(a, b)` | one longest common subsequence (the **string**; `.size()` = length) | O(n·m) |
+| `editDistance(a, b)` | fewest insert / delete / replace to turn `a` into `b` | O(n·m), O(m) memory |
+| `longestPalSubseq(s)` | length of the longest palindromic subsequence | O(n²) |
+| `longestCommonSubstring(a, b)` | length of the longest common contiguous piece | O(n·m), O(m) memory |
+| `lisIndices(a)` | indices of one longest **strictly** increasing subsequence | O(n log n) |
+
+```cpp
+int main() {
+    int n; cin >> n;
+    vector<ll> a(n);
+    for (auto& x : a) cin >> x;
+    vector<int> idx = lisIndices(a);
+    cout << idx.size() << "\n";                       // LIS length
+    for (int i : idx) cout << a[i] << " ";            // the subsequence itself
+}
+```
+
+---
+
+## 4. Tricks
+
+- **Non-decreasing LIS** (equal elements allowed): in `lisIndices` change `a[tails[mid]] < a[i]` to `<=`.
+- **Longest decreasing:** run LIS on `-a[i]`.
+- **2D "nested boxes / envelopes":** sort by the first coordinate increasing and, for ties, the second **decreasing**, then LIS on the second coordinate.
+- **Longest palindromic subsequence** = `lcs(s, reversed s)`.
+- **Fewest insertions to make a palindrome** = `n − longestPalSubseq(s)`.
+- **Count distinct subsequences / matches:** same table, but add instead of max.
+- **Memory:** `lcs` needs the full table to rebuild the string. If you only need the length, keep two rows like `editDistance`.
+
+---
+
+## 5. Pitfalls
+
+- **Off by one:** `dp[i][j]` is about the **prefixes** of length `i` and `j`, so the letters are `a[i-1]` and `b[j-1]`.
+- **Substring vs subsequence:** the substring DP resets to 0 on a mismatch; the subsequence DP takes a max.
+- **n·m too big:** 5000 × 5000 ints is 100 MB. Keep two rows when you can.
+- **`tails` is not the LIS.** It has the right length, but use `lisIndices` to get a real subsequence.
+
+---
+
+## 6. Practice (Codeforces, easiest first)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [340D Bubble Sort Graph](https://codeforces.com/problemset/problem/340/D) | 1500 | spotting that the answer is the LIS |
+| [977F Consecutive Subsequence](https://codeforces.com/problemset/problem/977/F) | 1700 | LIS-like DP on values with a map, rebuild the answer |
+| [1446B Catching Cheaters](https://codeforces.com/problemset/problem/1446/B) | 1800 | LCS table with a score, reset like the substring DP |
+| [1183H Subsequences (hard version)](https://codeforces.com/problemset/problem/1183/H) | 1900 | counting distinct subsequences by length |
+| [486E LIS of Sequence](https://codeforces.com/problemset/problem/486/E) | 2200 | LIS ending at i + LIS starting at i |

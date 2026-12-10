@@ -1,55 +1,85 @@
 # Dynamic Programming Cheat Sheet
 
-Each `.cpp` file has a matching `.md` with the "when and why". Start with `basic_dp` and `knapsack`.
+Every topic has a **code file** (`code/*.cpp`, functions you paste into your solution) and a **note**
+(`notes/*.md`, when to use it, how it works with pictures, how to call it, tricks, pitfalls, practice problems).
 
 ## What is dynamic programming?
-Break a problem into **smaller versions of itself**, solve each small version **once**, store the answer, and build bigger answers from stored ones. It beats brute force when the same sub-problem would otherwise be solved over and over.
+
+Break the problem into **smaller versions of itself**, solve each small version **once**, store the
+answer in an array, and build the bigger answers from the stored ones. It beats brute force when the
+same small problem would otherwise be solved again and again.
+
+## How the code files work
+
+1. Each file is a list of **independent blocks** between `// ===== name =====` lines (or one
+   `COPY FROM HERE` / `COPY UNTIL HERE` block). Copy only the block you need.
+2. Plain functions and global vectors, no structs or templates. Names are prefixed by topic
+   (`lcAddLine`, `digitGo`, `tdpRoot`, `dcSolve`...) so two blocks never clash.
+3. A section *"your solution probably already has this (don't copy twice)"* lists shared globals:
+   `const ll INF = LLONG_MAX / 4;` and, for trees, `int n; vector<vector<int>> adj;`.
+4. Every function has a comment with its **state, transition, base case, order and answer**.
+5. Indices are **0-based**. Each file has an example `main` inside `#ifdef LOCAL` (compile with `-DLOCAL` to run it).
 
 ## The 5-step recipe (use it every time)
-1. **State:** what do the indices of `dp[...]` mean? ("`dp[i]` = best answer for the first `i` items")
-2. **Transition:** how does `dp[state]` come from smaller states?
-3. **Base cases:** the smallest states you can answer directly.
-4. **Order:** compute states so dependencies are ready (increasing `i`, increasing length, increasing mask...).
-5. **Answer:** which state(s) hold the final answer?
 
-Two ways to write it: **bottom-up** (loops, usually faster) or **top-down** (recursion + memoization, easier to write when the order is awkward, as in digit DP).
+![The 5 questions of every DP](notes/images/dp_recipe.png)
+
+Two ways to write it: **bottom-up** (loops in the right order, usually faster) or **top-down**
+(a recursive function + a memo table, easier when the order is awkward, as in digit DP).
 
 ## Which DP is this?
 
-| Problem looks like...                                                       | Use                      | File |
-|-----------------------------------------------------------------------------|--------------------------|------|
-| Count ways / min cost along a line or grid, "step i depends on step i-1..." | 1D / grid DP             | `basic_dp` |
-| Choose items under a weight/budget limit; make an amount from coins         | Knapsack                 | `knapsack` |
-| Two strings/arrays: common subsequence, edit distance, palindromes, LIS     | Sequence DP              | `sequence_dp` |
-| "Merge/split a segment" where the answer for [i, j] uses smaller segments   | Interval DP              | `interval_dp` |
-| n <= 20 items, state = which items are used (visit all cities, assign jobs) | Bitmask DP               | `bitmask_dp` |
-| "How many numbers up to N have property P?" (property of the digits)        | Digit DP                 | `digit_dp` |
-| Tree: best choice per subtree, distances from every node                    | Tree DP + rerooting      | `tree_dp` |
-| `dp[i] = min_j (dp[j] + line in terms of i)`, n up to 1e5                   | Li Chao / convex hull    | `convex_hull_trick` |
-| Layered/interval DP is correct but too slow (O(k n^2), O(n^3))              | D&C or Knuth optimization| `dp_optimizations` |
+![Which kind of DP is it?](notes/images/dp_chooser.png)
 
-## DP vs greedy vs brute force
-- **Greedy** works when a local best choice is always safe (provable). If you can find a counterexample, use DP.
-- **DP** works when the problem has **optimal substructure** (best answer built from best sub-answers) and **overlapping subproblems**.
-- **Brute force over subsets** is the fallback when n <= 20 (that is bitmask DP).
+| Topic | Note | Code | Typical n |
+|---|---|---|---|
+| 1D and grid DP | [basic_dp.md](notes/basic_dp.md) | [basic_dp.cpp](code/basic_dp.cpp) | 10^5 – 10^7, grids 1000×1000 |
+| Knapsack, coins, subset sums | [knapsack.md](notes/knapsack.md) | [knapsack.cpp](code/knapsack.cpp) | n·W ≤ 10^8 |
+| LCS, edit distance, LIS | [sequence_dp.md](notes/sequence_dp.md) | [sequence_dp.cpp](code/sequence_dp.cpp) | n·m ≤ 2.5·10^7, LIS 10^6 |
+| Interval DP | [interval_dp.md](notes/interval_dp.md) | [interval_dp.cpp](code/interval_dp.cpp) | n ≤ 500 |
+| Bitmask DP | [bitmask_dp.md](notes/bitmask_dp.md) | [bitmask_dp.cpp](code/bitmask_dp.cpp) | n ≤ 20 |
+| Digit DP | [digit_dp.md](notes/digit_dp.md) | [digit_dp.cpp](code/digit_dp.cpp) | N ≤ 10^18 |
+| Tree DP, rerooting | [tree_dp.md](notes/tree_dp.md) | [tree_dp.cpp](code/tree_dp.cpp) | n ≤ 2·10^5 |
+| Convex hull trick (Li Chao) | [convex_hull_trick.md](notes/convex_hull_trick.md) | [convex_hull_trick.cpp](code/convex_hull_trick.cpp) | n ≤ 10^6 |
+| D&C and Knuth optimizations | [dp_optimizations.md](notes/dp_optimizations.md) | [dp_optimizations.cpp](code/dp_optimizations.cpp) | n ≤ 10^4 – 10^5 |
 
-## Estimating complexity
-Number of states x work per transition. 1e8 simple operations per second is a safe guess.
+The pictures are drawn with LaTeX (TikZ). Their sources are in `notes/images/src/`; after editing
+one, run `./build.sh` there (or `./build.sh 'knap_*'` for some of them) to regenerate the PNGs.
+Needs `tectonic` and `pdftocairo`.
 
-| States                     | Typical limit                     |
-|----------------------------|-----------------------------------|
-| `dp[n]`                    | n up to 1e7                       |
-| `dp[n][m]`                 | n, m up to ~5,000 (25M cells)     |
-| `dp[n][W]` (knapsack)      | n * W up to ~1e7 - 1e8            |
-| `dp[2^n][n]`               | n up to ~16 - 20                  |
-| interval `dp[n][n]` + split| n up to ~400 (O(n^3)); 5,000 with Knuth |
+## Learning order
+
+1. `basic_dp` (the recipe on easy problems), then `knapsack` (the loop-direction idea).
+2. `sequence_dp` and `interval_dp` (2D states).
+3. `tree_dp`, `bitmask_dp`, `digit_dp` (new kinds of state).
+4. `convex_hull_trick` and `dp_optimizations` (only when an O(n²) DP is too slow).
+
+## DP, greedy or brute force?
+
+- **Greedy** works when a local best choice is always safe. If you find a counterexample on paper, switch to DP.
+- **DP** works when the best answer is built from best answers of smaller problems, and the same smaller problems come up many times.
+- **Brute force over subsets** is fine for n ≤ 20; that is exactly bitmask DP when it is too slow.
+
+## Estimating the running time
+
+time ≈ number of states × work per state. About **10^8 simple operations per second** is a safe guess.
+
+| States | Work per state | Total | Fine up to |
+|---|---|---|---|
+| `dp[n]` | O(1) | O(n) | n ≈ 10^7 |
+| `dp[n]` | O(n) (try every j) | O(n²) | n ≈ 10^4 (else CHT / D&C) |
+| `dp[n][m]` | O(1) | O(n·m) | n, m ≈ 5000 |
+| `dp[n][W]` | O(1) | O(n·W) | n·W ≈ 10^8 |
+| `dp[i][j]` interval | O(n) | O(n³) | n ≈ 400 (5000 with Knuth) |
+| `dp[2^n][n]` | O(n) | O(2ⁿ·n²) | n ≈ 18 – 20 |
+| digit DP | O(10) | O(digits·states·10) | states ≈ 10^5 |
 
 ## Pitfalls that apply to everything here
 
-- **Initial values:** use `INF` (not 0) for "minimum" tables and `-INF` or 0 deliberately for "maximum". Do not add to INF without checking (`INF + x` overflows if INF is too big; these files use `LLONG_MAX / 4`).
-- **Loop order matters:** 0/1 knapsack goes downward, unbounded goes upward, coin combinations versus sequences differ only by loop nesting.
+- **Initial values:** `INF` (not 0) for minimum tables, `-INF` or a deliberate 0 for maximum tables. Never add to `INF` without checking.
+- **Loop order matters:** 0/1 knapsack goes downward, unbounded goes upward; coin combinations vs sequences differ only by which loop is outside.
 - **Overflow:** counts explode. Use `long long` and take `% MOD` after every addition or multiplication.
-- **Memory:** a `dp[5000][5000]` of `long long` is 200 MB. Use `int`, or keep only the previous row (rolling array) when you only need the last layer.
-- **Reconstruction:** to print the actual choices, store where each state came from (a parent pointer, or recompute by walking backwards).
-- **Off-by-one on the state:** decide whether `dp[i]` means "first i items" (size n+1, empty prefix = base case) or "item i" (size n), and stay consistent.
-- **Verify with brute force:** DP bugs are subtle. Use the stress-testing setup in `utilities/stress/`.
+- **Memory:** `dp[5000][5000]` of `long long` is 200 MB. Use `int`, or keep only the previous row.
+- **Rebuilding the choices:** store where each state came from, or walk back through the table (see `lcs`, `knapsack01Items`).
+- **Off-by-one in the state:** decide whether `dp[i]` means "the first i items" (size n+1, empty prefix = base case) or "item i" (size n), and stay consistent.
+- **Check with brute force:** for any DP you are not sure about, write the slow version and compare on small random inputs.

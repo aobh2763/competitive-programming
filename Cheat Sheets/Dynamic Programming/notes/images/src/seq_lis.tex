@@ -1,0 +1,30 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[gc/.style={rectangle, draw=grayD, fill=white, line width=0.8pt, minimum width=11mm, minimum height=7.5mm, inner sep=0pt, font=\bfseries}]
+\def\w{1.2} \def\h{0.82}
+\node[head] at (-3.2,1.55) {LIS of \texttt{[10, 9, 2, 5, 3, 7, 101, 18]}: \texttt{tails[k]} = smallest possible end of an increasing run of length $k{+}1$};
+\node[lbl, anchor=west] at (-0.55,0.75) {\texttt{tails} after reading the element};
+\foreach \k in {0,...,3} \node[lbl] at (\k*\w,0.25) {len \the\numexpr\k+1\relax};
+
+\foreach \r/\x/\row/\hi/\kind in {
+  0/10/{10}/0/a, 1/9/{9}/0/r, 2/2/{2}/0/r, 3/5/{2,5}/1/a,
+  4/3/{2,3}/1/r, 5/7/{2,3,7}/2/a, 6/101/{2,3,7,101}/3/a, 7/18/{2,3,7,18}/3/r} {
+  \node[note, anchor=east] at (-0.8,-\r*\h-0.2) {read \textbf{\x}};
+  \foreach \v [count=\k from 0] in \row {
+    \ifnum\k=\hi
+      \if\kind a \node[gc, col=green] at (\k*\w,-\r*\h-0.2) {\v};
+      \else      \node[gc, col=orange] at (\k*\w,-\r*\h-0.2) {\v}; \fi
+    \else \node[gc] at (\k*\w,-\r*\h-0.2) {\v}; \fi
+  }
+}
+\node[note, anchor=north west] at (5.2,-0.2) {
+  For each new element $x$, binary-search the \textbf{first tail} $\ge x$:\\[4pt]
+  \tikz\node[gc, col=green, minimum width=5mm, minimum height=4mm]{}; \; none found \textrightarrow\ \textbf{append} (a longer run exists)\\[3pt]
+  \tikz\node[gc, col=orange, minimum width=5mm, minimum height=4mm]{}; \; found \textrightarrow\ \textbf{replace} it with $x$\\
+  \qquad\textcolor{muted}{(same length, smaller end = easier to extend)}\\[8pt]
+  Final length of \texttt{tails} = \textbf{4} = the LIS length.\\
+  \textcolor{muted}{Careful: \texttt{tails} itself is not always a real subsequence;}\\
+  \textcolor{muted}{\texttt{lisIndices} keeps extra pointers to rebuild one (2 3 7 18).}};
+\end{tikzpicture}
+\end{document}

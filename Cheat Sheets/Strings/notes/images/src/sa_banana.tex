@@ -1,0 +1,22 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[ch/.style={cell, font=\ttfamily\bfseries, minimum width=7.5mm, minimum height=7mm}]
+\node[head] at (-2.2,1.3) {Suffix array of \texttt{banana}: \;all suffixes, sorted};
+\node[lbl] at (-1.6,0.55) {$k$}; \node[lbl] at (-0.8,0.55) {\texttt{sa[k]}}; \node[lbl] at (5.6,0.55) {\texttt{lcp}};
+\foreach \k/\st/\suf/\g [count=\r from 0] in {0/5/{a}/1, 1/3/{a,n,a}/3, 2/1/{a,n,a,n,a}/3, 3/0/{b,a,n,a,n,a}/0, 4/4/{n,a}/2, 5/2/{n,a,n,a}/2} {
+  \node[lbl] at (-1.6,-\r*0.85) {\k};
+  \node[font=\bfseries, text=blueD] at (-0.8,-\r*0.85) {\st};
+  \foreach \c [count=\j from 0] in \suf {
+    \ifnum\j<\g \node[ch, col=green] at (\j*0.8+0.4,-\r*0.85) {\c};
+    \else \node[ch, col=gray] at (\j*0.8+0.4,-\r*0.85) {\c}; \fi
+  }
+}
+\foreach \l [count=\r from 0] in {1,3,0,0,2} \node[font=\bfseries, text=orangeD] at (5.6,-\r*0.85-0.42) {\l};
+\node[note, anchor=west] at (6.6,-2.1) {
+  \textcolor{orangeD}{\texttt{lcp[k]}} = how many letters rows $k$ and $k + 1$\\have in common (\textcolor{greenD}{green}).\\[5pt]
+  Distinct substrings $= \frac{n(n+1)}{2} - \sum \texttt{lcp} = 21 - 6 = 15$.\\[5pt]
+  All copies of \texttt{ana} are neighbours (rows 1, 2):\\binary search finds the whole block.\\[5pt]
+  Longest repeated substring: max \texttt{lcp} $= 3$, \texttt{ana}.};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,37 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+% #1 prefix, then styles for nodes 0..5, then list of highlighted edges
+\newcommand\tree[8]{%
+  \node[vtx, #2] (#10) at (0,0) {0};
+  \node[vtx, #3] (#11) at (-1.4,-1.4) {1};
+  \node[vtx, #4] (#12) at (1.4,-1.4) {2};
+  \node[vtx, #5] (#13) at (-2.3,-2.8) {3};
+  \node[vtx, #6] (#14) at (-0.5,-2.8) {4};
+  \node[vtx, #7] (#15) at (-0.5,-4.2) {5};
+  \foreach \a/\b in {0/1,0/2,1/3,1/4,4/5} \draw[tedge] (#1\a) -- (#1\b);
+  \foreach \a/\b in {#8} \draw[line width=3pt, orangeD] (#1\a) -- (#1\b);}
+\tikzset{u/.style={col=orange}, l/.style={col=green, line width=2pt}}
+
+\node[head] at (-3,1.2) {The LCA is the deepest node that is above both $u$ and $v$ \;\textcolor{muted}{\normalfont(a node counts as its own ancestor)}};
+
+\begin{scope}
+\tree{a}{}{l}{}{u}{}{u}{1/3,1/4,4/5}
+\node[font=\bfseries] at (-0.4,-5.2) {lca(3, 5) = 1};
+\end{scope}
+\begin{scope}[xshift=6.2cm]
+\tree{b}{l}{}{u}{}{}{u}{0/1,1/4,4/5,0/2}
+\node[font=\bfseries] at (-0.4,-5.2) {lca(5, 2) = 0};
+\end{scope}
+\begin{scope}[xshift=12.4cm]
+\tree{c}{}{}{}{}{l, draw=orangeD, line width=2.4pt}{u}{4/5}
+\node[font=\bfseries] at (-0.4,-5.2) {lca(4, 5) = 4};
+\end{scope}
+
+\node[vtx, col=orange, minimum size=5mm] at (-2.8,-6.2) {}; \node[note] at (-2.4,-6.2) {$u$ and $v$};
+\node[vtx, col=green, minimum size=5mm] at (0.6,-6.2) {};   \node[note] at (1.0,-6.2) {their LCA};
+\draw[line width=3pt, orangeD] (3.4,-6.2) -- (4.2,-6.2);    \node[note] at (4.4,-6.2) {the path $u \to$ lca $\to v$};
+\node[note] at (-2.8,-7.0) {$\text{dist}(u, v) = \text{depth}[u] + \text{depth}[v] - 2\cdot\text{depth}[\text{lca}]$};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,19 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[ch/.style={cell, font=\ttfamily\bfseries, minimum width=7.5mm, minimum height=7mm}]
+\node[head] at (-1.6,1.2) {Rotations of \texttt{cabab}: \;the smallest one is the “canonical form”};
+\node[lbl] at (-0.9,0.45) {start};
+\foreach \st/\w/\cc [count=\r from 0] in {0/{c,a,b,a,b}/gray, 1/{a,b,a,b,c}/green, 2/{b,a,b,c,a}/gray, 3/{a,b,c,a,b}/gray, 4/{b,c,a,b,a}/gray} {
+  \node[font=\bfseries, text=blueD] at (-0.9,-\r*0.85) {\st};
+  \foreach \c [count=\j from 0] in \w \node[ch, col=\cc] at (\j*0.8,-\r*0.85) {\c};
+}
+\node[font=\small\bfseries, text=greenD, anchor=west] at (3.8,-0.85) {$\leftarrow$ smallest: \texttt{minRotationIndex = 1}};
+\node[note, anchor=north west] at (-1.6,-4.0) {
+  Two strings are rotations of each other\\
+  (“the same necklace”) iff their smallest\\
+  rotations are equal: \texttt{sameNecklace}.\\[5pt]
+  Trying all $n$ rotations costs O($n^2$);\\
+  Duval's algorithm finds the smallest in O($n$).};
+\end{tikzpicture}
+\end{document}

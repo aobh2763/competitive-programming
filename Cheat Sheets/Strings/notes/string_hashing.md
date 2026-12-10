@@ -1,41 +1,82 @@
 # String Hashing
 
-**File:** `string_hashing.cpp`
+**Code:** [`string_hashing.cpp`](../code/string_hashing.cpp)
 
-## What it does
-Turns every prefix of a string into a number so that the hash of **any substring** can be computed in O(1). Equal substrings have equal hashes, so you compare numbers instead of characters.
+> **In one sentence:** turn every prefix into a number once; then the number (hash) of any substring is one subtraction away, and two substrings are equal iff their hashes are (with probability ≈ 1 − 10⁻¹⁸).
 
-Functions: `StringHash` (`get`, `equal`, `lcp`), `hash_of`, `hash_search` (Rabin-Karp style), `count_distinct_of_length`.
+---
 
-## Use it when
-- You need to compare many pairs of substrings quickly.
-- **Binary search on the answer** where the check is "does some substring of length `L` occur twice / in both strings?" (longest repeated substring, longest common substring).
-- Checking palindromes with a forward and a reverse hash.
-- 2D or "equal up to rotation" matching where KMP does not apply directly.
+## 1. When do I reach for it?
 
-## How it works
-Treat the string as a number in base `B` modulo `p`:
+- *"Are s[a..b] and s[c..d] equal?"*, many times.
+- *"Count distinct substrings with some property"*: put the hashes in a set.
+- **Binary search on a length** ("longest substring that appears twice", "longest common prefix of two suffixes").
+- Palindrome checks: compare the hash of a substring with the hash of the same piece of the reversed string.
+- When KMP/Z would need a clever trick, hashing is often the straightforward answer.
+
+---
+
+## 2. The idea (in pictures)
+
+![hashing like prefix sums](images/hash_prefix.png)
+
+Read the string as a number in base `B`. Just like prefix sums, `h[r] − h[l]·B^(r−l)` cuts out the
+piece `[l, r)`. Everything is mod the prime 2⁶¹ − 1 and `B` is random, so nobody can prepare a
+test that breaks it.
+
+---
+
+## 3. How to use it
+
+| Call | Meaning | Time |
+|---|---|---|
+| `hashPrefix(s)` | prefix hashes of `s` (keep one per string) | O(n) |
+| `hashGet(h, l, r)` | hash of `s[l, r)`, **r not included** | O(1) |
+| `hashLcp(h1, i, h2, j)` | longest common prefix of `s1[i..]` and `s2[j..]` | O(log n) |
+| `hashSearch(t, p)` | every start index of `p` in `t` | O(n + m) |
+
+Hashes of **different strings** can be compared: all use the same global base.
+
+```cpp
+int main() {
+    string s; cin >> s;
+    int N = s.size();
+    string r(s.rbegin(), s.rend());
+    vector<ull> hs = hashPrefix(s), hr = hashPrefix(r);
+    auto isPal = [&](int l, int rr) {                   // s[l, rr) palindrome?
+        return hashGet(hs, l, rr) == hashGet(hr, N - rr, N - l);
+    };
+    int q; cin >> q;
+    while (q--) { int l, rr; cin >> l >> rr; cout << (isPal(l - 1, rr) ? "YES" : "NO") << "\n"; }
+}
 ```
-h[i+1] = h[i] * B + s[i]
-hash(l, r) = h[r] - h[l] * B^(r - l)      (mod p)
-```
-This implementation uses `p = 2^61 - 1` (fast 128-bit reduction) and a **random base** `B`, so a collision on one comparison has probability about `length / 2^61`.
 
-## Complexity
-| Operation        | Time      |
-|------------------|-----------|
-| Build            | O(n)      |
-| `get` / `equal`  | O(1)      |
-| `lcp(i, j)`      | O(log n)  |
-| `hash_search`    | O(n + m)  |
+---
 
-## Longest common substring of two strings (idea)
-Binary search on the length `L`: put all hashes of length-`L` substrings of `a` in a set, and check whether any substring of `b` of length `L` is in it. Monotone in `L`, so O(n log n) total.
+## 4. Tricks
 
-## Pitfalls
-- **Never** use a fixed base with modulus `1e9+7` or natural 64-bit overflow: anti-hash tests (e.g. Thue-Morse strings) break them. Keep the random base and `2^61 - 1`.
-- To compare hashes from **two different strings**, both must use the **same base** (pass it in, or use `hash_of(p, H.base)`).
-- Ranges are **half-open** `[l, r)`.
-- Characters are mapped to `value + 1`, so a character with value 0 never looks like "nothing".
-- Hashing is probabilistic. If a problem needs a guaranteed answer, use KMP, Z or a suffix array.
-- Subtracting hashes needs the `+ HMOD` correction (already done in `get`).
+- **Distinct substrings of length L:** collect `hashGet(h, i, i + L)` in a vector, sort, unique.
+- **Longest substring appearing twice:** binary search on `L` (if length `L` works, so does `L − 1`).
+- **Compare suffixes lexicographically:** `hashLcp`, then compare the first different character. That gives a comparator for `sort`.
+- **Multiset of strings / dictionary with one wildcard** (514C): store hashes of every word, and for a query try every single-letter change with O(1) hash updates.
+- **2D hashing:** hash each row, then hash the column of row hashes with a second base.
+
+---
+
+## 5. Pitfalls
+
+- `hashGet` is half-open: `s[l, r)`. Converting from 1-based `[l, r]` → `hashGet(h, l − 1, r)`.
+- Mod 10⁹+7 with a fixed base is **hackable** (anti-hash tests exist). This code's mod 2⁶¹ − 1 + random base isn't.
+- Equal hashes of **different lengths** can collide: compare lengths too.
+- Needs `__int128` (GCC).
+
+---
+
+## 6. Practice (Codeforces, easiest first)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [1137B Camp Schedule](https://codeforces.com/problemset/problem/1137/B) | 1600 | longest border (hash prefix = suffix) |
+| [271D Good Substrings](https://codeforces.com/problemset/problem/271/D) | 1800 | count distinct substrings via a set of hashes |
+| [514C Watto and Mechanism](https://codeforces.com/problemset/problem/514/C) | 2000 | change one letter, update the hash in O(1) |
+| [7D Palindrome Degree](https://codeforces.com/problemset/problem/7/D) | 2200 | palindromic prefixes with forward + reverse hash |

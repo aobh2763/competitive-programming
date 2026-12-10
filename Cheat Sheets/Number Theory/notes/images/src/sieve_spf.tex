@@ -1,0 +1,21 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[sc/.style={rectangle, draw=grayD, line width=0.8pt, minimum width=11mm, minimum height=10mm, inner sep=0pt, align=center}]
+\node[head] at (-0.6,1.3) {Smallest prime factor \texttt{spf[x]} for $x = 2 \dots 31$ \;\textcolor{muted}{\normalfont(colour = spf)}};
+\foreach \x in {2,...,31} {
+  \pgfmathtruncatemacro\r{(\x-2)/10}
+  \pgfmathtruncatemacro\c{mod(\x-2,10)}
+  \pgfmathtruncatemacro\s{ifthenelse(mod(\x,2)==0,2,ifthenelse(mod(\x,3)==0,3,ifthenelse(mod(\x,5)==0,5,\x)))}
+  \ifnum\s=2 \def\cc{blue}\else\ifnum\s=3 \def\cc{green}\else\ifnum\s=5 \def\cc{orange}\else\def\cc{gray}\fi\fi\fi
+  \ifnum\s=\x
+    \node[sc, draw=\cc D, fill=\cc F, line width=1.6pt] at (\c*1.2,-\r*1.15) {\textbf{\x}\\[-2pt]{\scriptsize\textcolor{redD}{prime}}};
+  \else
+    \node[sc, draw=\cc D, fill=\cc F] at (\c*1.2,-\r*1.15) {\textbf{\x}\\[-2pt]{\scriptsize spf \s}};
+  \fi
+}
+\node[note, anchor=north west] at (-0.6,-3.0) {
+  With \texttt{spf} you factor any $x \le N$ in $O(\log x)$: \;$30 \to$ spf 2 $\to 15 \to$ spf 3 $\to 5 \to$ spf 5 $\to 1$, \;so $30 = 2 \cdot 3 \cdot 5$.\\[3pt]
+  \textcolor{muted}{A number is prime iff nobody crossed it off, i.e. \texttt{spf[x] == x}. The linear sieve marks each composite exactly once.}};
+\end{tikzpicture}
+\end{document}

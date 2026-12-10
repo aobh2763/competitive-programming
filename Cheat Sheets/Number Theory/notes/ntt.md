@@ -1,38 +1,71 @@
-# Number Theoretic Transform (NTT)
+# NTT (fast polynomial multiplication)
 
-**File:** `ntt.cpp`
+**Code:** [`ntt.cpp`](../code/ntt.cpp)
 
-## What it does
-Multiplies two polynomials (or computes a **convolution**) modulo `998244353` in O(n log n), instead of the O(n^2) schoolbook method.
+> **In one sentence:** `polyMultiply(a, b)` returns `c[k] = Σ a[i]·b[k−i]` mod 998244353 in O(n log n) instead of O(n²).
 
-## Use it when
-- You must compute `c[k] = sum_{i + j = k} a[i] * b[j]` for arrays of length 1e5 - 1e6.
-- Counting problems that combine independent choices: "number of ways to reach sum k using one element from each of two sets".
-- Big-integer multiplication (digits as coefficients, then carry).
-- String matching with wildcards, or counting pairs with a given difference or sum.
+---
 
-## Complexity
-O((n + m) log(n + m)). For lengths 2^20, it runs in a few hundred ms.
+## 1. When do I reach for it?
 
-## Setup
-`998244353 = 119 * 2^23 + 1`, primitive root `3`. Because `2^23` divides `p - 1`, the roots of unity exist for any power-of-two length up to about 8 million.
+- Two independent choices, and only the **sum** matters: "how many ways to get total `k`".
+- Counting pairs `(i, j)` with `i + j = k` (or `i − j = k`: reverse one array).
+- String matching with wildcards / mismatches, where each letter is a 0/1 array.
+- Sizes 10⁵–10⁶, where O(n²) is too slow.
 
-## Usage
+---
+
+## 2. The idea (in pictures)
+
+![polynomial product](images/ntt_conv.png)
+
+Multiplying polynomials adds every `aᵢ·bⱼ` into `c_{i+j}`. NTT evaluates both polynomials at
+special points (roots of unity mod p), multiplies the values point by point, and turns the values
+back into coefficients. You never need to touch the inside: treat it as a black box.
+
+---
+
+## 3. How to use it
+
+| Call | Meaning | Time |
+|---|---|---|
+| `polyMultiply(a, b)` | `c` of size `a.size() + b.size() − 1`, mod 998244353 | O((n + m) log(n + m)) |
+
+```cpp
+int main() {
+    int n; cin >> n;                       // how many pairs (i, j) of values have a[i] + a[j] = s, for every s?
+    vector<ll> cnt(100001, 0);
+    for (int i = 0; i < n; i++) { int x; cin >> x; cnt[x]++; }
+    vector<ll> pairs = polyMultiply(cnt, cnt);          // ordered pairs, i == j included
+    for (int s = 0; s < (int)pairs.size(); s++) if (pairs[s]) cout << s << ": " << pairs[s] << "\n";
+}
 ```
-vector<int> c = multiply(a, b);   // coefficients mod 998244353
-```
-The result has `a.size() + b.size() - 1` entries.
 
-## Tricks
-- **Power of a polynomial / generating functions:** multiply repeatedly or use binary exponentiation of polynomials.
-- **Product of many polynomials:** divide and conquer, multiply the halves with NTT (total O(n log^2 n)).
-- **Other modulus (e.g. 1e9+7):** compute the convolution under several NTT primes and merge with CRT (see `gcd_crt`), or use FFT with `double` and split the coefficients.
-- **Counting by value:** put a `1` at index `value` in each array, then `c[s]` counts pairs summing to `s`.
-- **Difference instead of sum:** reverse one array before multiplying.
+---
 
-## Pitfalls
-- All input coefficients must be in `[0, 998244353)`. Reduce negatives first.
-- If the real answer exceeds the modulus (for exact counts of pairs), the result is only correct mod `998244353`.
-- The transform length is a power of two at least `a.size() + b.size() - 1`. Forgetting that causes wrap-around errors.
-- This simple version recomputes twiddle factors per stage. It is fast enough for 1e6, but for tight limits precompute the roots.
-- For tiny sizes (below ~64) schoolbook multiplication is faster.
+## 4. Tricks
+
+- **Difference instead of sum:** `i − j = k` → reverse `b`, then look at index `k + (b.size() − 1)`.
+- **Same polynomial to a power** (`k` dice): repeated squaring with `polyMultiply`, keeping only the first `N` coefficients.
+- **Pattern matching** (528D): for each letter, a 0/1 array of "text has this letter (near) here" times the reversed pattern's 0/1 array counts matches at every shift.
+- **Counts can exceed the modulus?** If you need exact counts above 998244353, use two NTTs with different primes and CRT, or FFT with doubles.
+
+---
+
+## 5. Pitfalls
+
+- Only **998244353** works with this code (it's `119·2²³ + 1`). For 10⁹ + 7 you need 3-prime NTT + CRT.
+- Results are **mod p**: a true count of 10⁹ shows up wrong. Know your maximum.
+- Total size must stay ≤ 2²³ ≈ 8·10⁶.
+- Pass `vector<ll>`; reading values into an `int` vector and converting each time is slow.
+
+---
+
+## 6. Practice (Codeforces, easiest first)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [993E Nikita and Order Statistics](https://codeforces.com/problemset/problem/993/E) | 2300 | prefix counts convolved with their reverse |
+| [1096G Lucky Tickets](https://codeforces.com/problemset/problem/1096/G) | 2400 | polynomial to the power n/2 |
+| [632E Thief in a Shop](https://codeforces.com/problemset/problem/632/E) | 2400 | k items: repeated squaring |
+| [528D Fuzzy Search](https://codeforces.com/problemset/problem/528/D) | 2500 | one convolution per letter |

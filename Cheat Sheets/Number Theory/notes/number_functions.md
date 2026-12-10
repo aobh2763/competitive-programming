@@ -1,44 +1,89 @@
-# Number Functions (trial division)
+# Number Functions (one number at a time)
 
-**File:** `number_functions.cpp`
+**Code:** [`number_functions.cpp`](../code/number_functions.cpp)
 
-## What it does
-Quick, sieve-free tools for **one number at a time**: `factorize`, `euler_phi`, `count_divisors`, `sum_divisors`, `divisors`, plus integer helpers `isqrt`, `floor_div`, `ceil_div`, and the `sum_floor_div` divisor-block loop.
+> **In one sentence:** to factor a single `n ≤ 10¹²`, try every `p` with `p² ≤ n`; whatever is left over is one big prime. Divisor count, divisor sum and φ all follow from the factorisation.
 
-## Use it when
-- You have one or a few numbers up to ~1e12 and need their factorization, phi, or divisors.
-- You need an exact integer square root (instead of `sqrt()` rounding errors).
-- You do floor or ceil division with **negative** numbers.
-- You need `sum of floor(n / i)` or any sum over `floor(n / i)` for `n` up to 1e12.
+---
 
-## Complexity
-Factorization-based functions are O(sqrt n). `divisors` is O(sqrt n + d log d). `sum_floor_div` is O(sqrt n).
+## 1. When do I reach for it?
 
-## Multiplicative function formulas
-For `n = p1^e1 * ... * pk^ek`:
+- A **few** numbers up to 10¹² (too big for a sieve): factor, list divisors, φ.
+- *"Find a divisor of n with some property"*: loop `i` up to `√n`, divisors come in pairs `(i, n/i)`.
+- *"Σ ⌊n/i⌋"* or anything with `n / i` for `n` up to 10¹²: block trick.
+- Safe `sqrt`, `floor` and `ceil` for negative or huge numbers.
 
-| Function              | Formula                                 |
-|-----------------------|-----------------------------------------|
-| number of divisors    | `prod (e_i + 1)`                        |
-| sum of divisors       | `prod (p_i^(e_i+1) - 1) / (p_i - 1)`    |
-| Euler phi             | `n * prod (1 - 1/p_i)`                  |
-| product of divisors   | `n^(d(n)/2)`                            |
-| n is a perfect square | all `e_i` even (equivalently `d(n)` odd)|
+---
 
-## The divisor-block trick
-`floor(n / i)` takes only about `2 * sqrt(n)` distinct values. Loop over blocks:
-```
-for (ll l = 1, r; l <= n; l = r + 1) {
-    ll q = n / l;
-    r = n / q;          // block [l, r] shares the value q
-    // use q and the block length (r - l + 1)
+## 2. The idea (in pictures)
+
+If `n = p₁^e₁ · p₂^e₂ · …`, a divisor picks an exponent `0..eᵢ` for each prime, so:
+
+| | formula | n = 12 = 2²·3 |
+|---|---|---|
+| number of divisors | `(e₁ + 1)(e₂ + 1)…` | 3 · 2 = 6 |
+| sum of divisors | `(1 + p₁ + … + p₁^e₁) · …` | 7 · 4 = 28 |
+| `φ(n)` = count of `1..n` coprime to `n` | `n · (1 − 1/p₁)(1 − 1/p₂)…` | 12 · ½ · ⅔ = 4 |
+
+![floor division blocks](images/floor_blocks.png)
+
+---
+
+## 3. How to use it
+
+| Call | Meaning | Time |
+|---|---|---|
+| `trialFactor(n)` | `{prime, exponent}` pairs | O(√n) |
+| `eulerPhi(n)`, `countDivisors(n)`, `sumDivisors(n)` | from the factorisation | O(√n) |
+| `getDivisors(n)` | all divisors, sorted | O(√n) |
+| `isqrt(x)` | exact `⌊√x⌋` for x up to 9·10¹⁸ | O(1) |
+| `floorDiv(a, b)`, `ceilDiv(a, b)` | correct rounding with negatives | O(1) |
+| `sumFloorDiv(n)` | `n/1 + n/2 + … + n/n` | O(√n) |
+
+```cpp
+int main() {
+    ll n, k; cin >> n >> k;               // 1360D: biggest divisor of n that is <= k
+    ll best = 1;
+    for (ll d : getDivisors(n)) if (d <= k) best = max(best, d);
+    cout << n / best << "\n";
 }
 ```
-Same trick works for `n / i` and `m / i` simultaneously with `r = min(n / (n/l), m / (m/l))`.
 
-## Pitfalls
-- Factorizing by trial division up to `sqrt(n)` for 1e18 is too slow, use `primality.cpp`.
-- `sqrtl` can be off by one for large inputs. `isqrt` corrects it.
-- C++ integer division truncates toward zero. `-7 / 2 = -3`, but `floor(-3.5) = -4`. Use `floor_div`.
-- `sum_divisors` can overflow `long long` for large `n`. Reduce mod `p` or use `__int128`.
-- `euler_phi` computes `r / p * (p - 1)`, dividing first on purpose to avoid overflow.
+The block loop works for any sum `Σ f(⌊n/i⌋) · g(i)` as long as you can sum `g` over a range fast:
+
+```cpp
+for (ll l = 1, r; l <= n; l = r + 1) {
+    ll q = n / l; r = n / q;              // every i in [l, r] has n / i == q
+    // add f(q) * (g(l) + ... + g(r))
+}
+```
+
+---
+
+## 4. Tricks
+
+- **n mod i = n − i·⌊n/i⌋**, so `Σ (n mod i)` is a block sum too (616E).
+- **Highly composite numbers:** at most 1344 divisors below 10⁹, 6720 below 10¹²; looping over divisors is cheap.
+- **Want three distinct factors a·b·c = n** (1294C): take the two smallest divisors greedily.
+- **Smallest number with ≥ k divisors and spaced divisors** (1474B): pick primes, not composites.
+
+---
+
+## 5. Pitfalls
+
+- `for (int p = 2; p * p <= n; p++)` with `int p` overflows for `n ≈ 10¹²`. Use `ll`.
+- O(√n) **per number**: 10⁵ numbers of size 10⁹ is 3·10⁹ steps. Use a [sieve](sieve.md).
+- `(ll)sqrt(x)` is off by one for big `x`; use `isqrt`.
+- `-7 / 2 == -3` in C++. Use `floorDiv` when signs can be negative.
+
+---
+
+## 6. Practice (Codeforces, easiest first)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [1474B Different Divisors](https://codeforces.com/problemset/problem/1474/B) | 1000 | build a number from chosen primes |
+| [1294C Product of Three Numbers](https://codeforces.com/problemset/problem/1294/C) | 1300 | divisors up to √n |
+| [1360D Buying Shovels](https://codeforces.com/problemset/problem/1360/D) | 1300 | divisor pairs `(i, n/i)` |
+| [1342C Yet Another Counting Problem](https://codeforces.com/problemset/problem/1342/C) | 1600 | periodic with period `a·b` |
+| [616E Sum of Remainders](https://codeforces.com/problemset/problem/616/E) | 2200 | the ⌊n/i⌋ block loop |

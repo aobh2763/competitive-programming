@@ -1,0 +1,21 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[lt/.style={vtx, font=\ttfamily\bfseries}, cnt/.style={font=\scriptsize, text=purpleD, above=1pt}]
+\node[head] at (-1.0,2.6) {Trie of \texttt{apple}, \texttt{app}, \texttt{apple}, \texttt{bat}: \;one node per prefix};
+\node[vtx, col=gray] (r) at (0,0) {};
+\node[lbl, below=2pt of r] {root};
+\node[lt] (a) at (1.6,0.9) {a}; \node[lt] (p1) at (3.2,0.9) {p};
+\node[lt, col=green] (p2) at (4.8,0.9) {p}; \node[lt] (l) at (6.4,0.9) {l}; \node[lt, col=green] (e) at (8.0,0.9) {e};
+\node[lt] (b) at (1.6,-0.9) {b}; \node[lt] (ba) at (3.2,-0.9) {a}; \node[lt, col=green] (t) at (4.8,-0.9) {t};
+\foreach \u/\v in {r/a,a/p1,p1/p2,p2/l,l/e,r/b,b/ba,ba/t} \draw[tedge] (\u) -- (\v);
+\foreach \n/\p in {r/4,a/3,p1/3,p2/3,l/2,e/2,b/1,ba/1,t/1} \node[cnt] at ($(\n.north)+(0,0.05)$) {\p};
+\node[font=\scriptsize\bfseries, text=greenD, below=2pt of p2] {end 1};
+\node[font=\scriptsize\bfseries, text=greenD, below=2pt of e] {end 2};
+\node[font=\scriptsize\bfseries, text=greenD, below=2pt of t] {end 1};
+\node[note, anchor=north west] at (-1.0,-1.9) {
+  \textcolor{purpleD}{purple} = \texttt{triePass}: words going through this node \;$\Rightarrow$\; \texttt{trieCountPrefix(\symbol{34}ap\symbol{34}) = 3}\\[2pt]
+  \textcolor{greenD}{green} = \texttt{trieEnd}: words ending here \;$\Rightarrow$\; \texttt{trieCount(\symbol{34}apple\symbol{34}) = 2}\\[4pt]
+  \textcolor{muted}{Shared prefixes are stored once. Every operation walks one path: O(length of the word).}};
+\end{tikzpicture}
+\end{document}

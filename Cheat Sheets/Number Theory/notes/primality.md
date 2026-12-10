@@ -1,36 +1,66 @@
-# Primality & Factorization up to 1e18
+# Primality & Factoring up to 10¹⁸
 
-**File:** `primality.cpp`
+**Code:** [`primality.cpp`](../code/primality.cpp)
 
-## What it does
-- `is_prime(n)`: **deterministic** Miller-Rabin, exact for every 64-bit integer.
-- `factorize(n)`: Pollard's rho (Brent's variant with batched gcd) plus Miller-Rabin, for `n` up to about 1e18.
+> **In one sentence:** Miller–Rabin answers "is n prime?" exactly for any 64-bit `n` with 12 modular powers, and Pollard's rho splits a composite `n` in about `n^(1/4)` steps.
 
-## Use it when
-- A single number can be as large as 1e18 and you must decide if it is prime.
-- Trial division up to `sqrt(n)` would be too slow (`sqrt(1e18) = 1e9`).
-- Problems like "count divisors / sum of divisors / phi of a number up to 1e18" or "factor many numbers up to 1e12 - 1e18".
+---
 
-## Complexity
-| What          | Cost                                             |
-|---------------|--------------------------------------------------|
-| `is_prime`    | O(12 * log n) multiplications                    |
-| `factorize`   | about O(n^(1/4)) expected for the hardest inputs |
+## 1. When do I reach for it?
 
-Roughly 1e18 factors in a few milliseconds, so thousands of such numbers are fine.
+- `n` up to 10¹⁸ and you must test it for primality or factor it. Trial division would need 10⁹ steps.
+- For `n ≤ 10¹²` trial division ([number_functions](number_functions.md)) is simpler and fast enough.
+- Honestly rare on Codeforces: most problems keep numbers small enough for a sieve or √n.
 
-## How it works
-- **Miller-Rabin:** write `n - 1 = d * 2^s`. A prime passes for every base `a`: either `a^d = 1`, or `a^(d * 2^r) = -1` for some `r < s`. Testing the first 12 primes as bases is provably enough for all `n < 3.3e24`.
-- **Pollard rho:** iterate `x -> x^2 + c (mod n)`. Two sequences collide modulo a hidden prime factor `p` before they collide modulo `n`, so `gcd(x - y, n)` reveals a factor. Brent's cycle detection plus multiplying 128 differences per gcd makes it fast.
+---
 
-## Tricks
-- **Smaller bases for smaller n:** for `n < 2^32` the bases `{2, 7, 61}` suffice, for `n < 3.4e14` use `{2, 3, 5, 7, 11, 13, 17}`.
-- **Count / sum of divisors of a huge number:** `factorize`, then the formulas in `number_functions.md`.
-- **phi of a huge number:** same, `n / p * (p - 1)` per prime.
+## 2. The idea (in words)
 
-## Pitfalls
-- It uses `unsigned __int128` for `mulmod`. This is a GCC/Clang feature and is fine on Codeforces (64-bit), but not available on MSVC.
-- `rho` is randomized. It can return `n` itself on a bad polynomial, so the code retries. Never call it on a prime (check `is_prime` first).
-- `factorize` strips primes below 100 by trial division first, because that avoids awkward tiny cases and speeds things up.
-- `factorize(1)` returns an empty vector.
-- Factorization of **many** numbers below 1e7 is faster with the spf sieve in `sieve.cpp`.
+**Miller–Rabin.** Write `n − 1 = d · 2ˢ`. For a prime `n`, any base `a` satisfies: `a^d ≡ 1`, or
+one of `a^d, a^(2d), …, a^(2^(s−1)·d)` is `≡ −1`. A composite fails this for most bases, and the
+first 12 primes as bases catch **every** composite below 3·10²⁴. So the test is exact.
+
+**Pollard's rho.** Walk `x → x² + c (mod n)`. Modulo a hidden prime factor `p` the walk starts
+repeating after about `√p` steps (birthday paradox), much earlier than modulo `n`. When `x` and
+`y` (moving twice as fast) collide mod `p`, `gcd(|x − y|, n)` is a multiple of `p`. Recurse on both
+halves.
+
+---
+
+## 3. How to use it
+
+| Call | Meaning | Time |
+|---|---|---|
+| `isPrime(n)` | exact, `n` up to ~1.8·10¹⁹ | ~12 · 64 mulmods |
+| `pollardFactor(n)` | sorted `{prime, exponent}` pairs | ~n^(1/4) |
+
+```cpp
+int main() {
+    unsigned long long n; cin >> n;
+    for (auto [p, e] : pollardFactor(n)) cout << p << "^" << e << " ";
+}
+```
+
+---
+
+## 4. Tricks
+
+- **Divisor count of a 10¹⁸ number:** `pollardFactor` then `Π(e + 1)`.
+- **Is n a perfect power?** Factor it and take the gcd of the exponents.
+- **Only need "is it prime?"** for many numbers ≤ 10¹⁸: `isPrime` alone, no rho.
+
+---
+
+## 5. Pitfalls
+
+- Use `unsigned long long` (`u64`) for the inputs; the code needs `__int128` (GCC is fine).
+- Pollard is randomised; it is correct but the time varies. Many 10¹⁸ inputs (10⁴+) can get slow.
+- `pollardFactor(0)` loops forever; `pollardFactor(1)` returns empty.
+
+---
+
+## 6. Practice (Codeforces)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [1033D Divisors](https://codeforces.com/problemset/problem/1033/D) | 2000 | numbers up to 2·10¹⁸ with 3–5 divisors: perfect powers + pairwise gcd |

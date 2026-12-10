@@ -1,35 +1,76 @@
 # KMP & the Prefix Function
 
-**File:** `kmp.cpp`
+**Code:** [`kmp.cpp`](../code/kmp.cpp)
 
-## What it does
-Computes the **prefix function** `pi`, where `pi[i]` is the length of the longest proper prefix of `s[0..i]` that is also a suffix of it (a "border"). From it you get pattern search, periods, borders and occurrence counts, all deterministically in O(n).
+> **In one sentence:** `pi[i]` = length of the longest string that is both a prefix and a suffix of `s[0..i]`; with it you find every occurrence of a pattern, the period of a string and all its borders in O(n).
 
-Functions: `prefix_function`, `kmp_search`, `smallest_period`, `smallest_repeating_unit`, `borders`, `count_prefix_occurrences`.
+---
 
-## Use it when
-- "Find all occurrences of a pattern in a text" (with overlaps).
-- "Is the string a repetition of a smaller block?" (`abcabcabc`).
-- "What is the longest prefix that is also a suffix?" (border).
-- "How many times does each prefix appear inside the string?"
+## 1. When do I reach for it?
 
-## The idea
-When a match fails after `k` matched characters, you do not restart. You fall back to the **longest border** of the matched part, `pi[k-1]`, because that part of the pattern already matches the text. Each step either grows the match or shortens it, and the total shrinking is bounded by the total growing, so it is O(n).
+- *"Find all occurrences of p in t"* (overlaps included).
+- *"Is s made of one block repeated?"*, *"shortest period"*.
+- *"Which prefixes are also suffixes, and how often does each appear?"* (432D).
+- Matching anything that can be written as a sequence: compare **differences** of numbers to match shapes (471D).
 
-## Quick formulas
-| Question                              | Answer                                           |
-|---------------------------------------|--------------------------------------------------|
-| Smallest period `p` (`s[i] = s[i+p]`) | `n - pi[n-1]`                                    |
-| `s` is a repetition of a block        | `n % p == 0` with `p` the smallest period, and `p < n` |
-| All borders                           | `pi[n-1]`, then `pi[pi[n-1] - 1]`, ...           |
-| Pattern occurrences                   | positions where `pi` of `p + sep + t` equals `|p|` |
+---
 
-## Complexity
-O(n) for the prefix function, O(n + m) for search. Memory O(n + m).
+## 2. The idea (in pictures)
 
-## Pitfalls
-- `pi` is **proper** prefix only (never the whole string).
-- The separator in `p + sep + t` must not occur in either string.
-- `smallest_period` is the period in the "borderline" sense (`abcab` has period 3 though 3 does not divide 5). Use `smallest_repeating_unit` for "repeated block" questions.
-- Match positions from `kmp_search` are start indices in the text.
-- For many patterns at once, use Aho-Corasick instead.
+![prefix function](images/kmp_pi.png)
+
+A **border** of a string is a proper prefix that is also a suffix. `pi[i]` is computed from
+`pi[i−1]`: try to extend the previous border by one letter; if the letter doesn't match, fall
+back to the next shorter border (`pi[k−1]`). Each fall-back shortens the border, so the total
+work is O(n).
+
+---
+
+## 3. How to use it
+
+| Call | Meaning | Time |
+|---|---|---|
+| `prefixFunction(s)` | the `pi` array | O(n) |
+| `kmpSearch(t, p)` | every start index of `p` in `t` | O(n + m) |
+| `smallestPeriod(s)` | smallest `q` with `s[i] == s[i+q]` for all valid `i` = `n − pi[n−1]` | O(n) |
+| `repeatingUnit(s)` | shortest `u` with `s = uu…u`, or `n` if none | O(n) |
+| `allBorders(s)` | every border length, longest first | O(n) |
+| `countPrefixOccurrences(s)` | `occ[len]` = how often `s[0..len)` appears in `s` | O(n) |
+
+```cpp
+int main() {
+    string t, p; cin >> t >> p;
+    vector<int> pos = kmpSearch(t, p);
+    cout << pos.size() << "\n";
+    for (int i : pos) cout << i + 1 << " ";       // 1-based positions
+}
+```
+
+---
+
+## 4. Tricks
+
+- **Longest border that also appears in the middle** (126B): it's a border `b` from `allBorders`, and `b` must show up as some `pi[i]` with `i < n − 1`.
+- **Match shapes, not values:** compare arrays of differences `a[i+1] − a[i]`; `kmpSearch` works on `vector<int>` too if you change `string` to `vector<int>` (pick a separator value that can't appear).
+- **Overlap of two strings** (end of `a` = start of `b`): `prefixFunction(b + '#' + a).back()`.
+- **Build a string with k copies of p and minimal length** (1029A): next copy starts after the longest border.
+- The Z-function ([z_function](z_function.md)) can do all of this too; use the one you find easier.
+
+---
+
+## 5. Pitfalls
+
+- `kmpSearch` uses `'\x01'` as the separator; if your strings may contain it, pick another.
+- `pi` is about **proper** borders: `pi[i] ≤ i`, never the whole prefix.
+- `smallestPeriod` doesn't have to divide `n` ("abcab" has period 3). Use `repeatingUnit` for exact repetition.
+
+---
+
+## 6. Practice (Codeforces, easiest first)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [1029A Many Equal Substrings](https://codeforces.com/problemset/problem/1029/A) | 1300 | longest border → overlap copies |
+| [126B Password](https://codeforces.com/problemset/problem/126/B) | 1700 | a border that also appears inside |
+| [471D MUH and Cube Walls](https://codeforces.com/problemset/problem/471/D) | 1800 | KMP on the difference array |
+| [432D Prefixes and Suffixes](https://codeforces.com/problemset/problem/432/D) | 2000 | `allBorders` + `countPrefixOccurrences` |

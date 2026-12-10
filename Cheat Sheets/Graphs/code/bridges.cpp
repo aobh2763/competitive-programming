@@ -1,78 +1,88 @@
-// Bridges and articulation points (cut vertices), undirected graph. O(n + m)
-// Bridge: an edge whose removal disconnects its component.
-// Articulation point: a vertex whose removal disconnects its component.
-// Iterative DFS with edge ids, so multi-edges are handled correctly
-// (two parallel edges are NOT bridges) and deep graphs don't overflow the stack.
+// =====================================================================
+//  BRIDGES & ARTICULATION POINTS (cut vertices), UNDIRECTED graphs
+//  bridge            = an edge whose removal splits its component
+//  articulation point = a node whose removal splits its component
+//
+//  HOW TO USE
+//    brInit(n);                   // n nodes, no edges
+//    brAddEdge(u, v);             // edges get ids 0, 1, 2, ... in the order you add them
+//    brRun();
+//    isBridge[id];                // is edge number id a bridge?
+//    isCut[v];                    // is node v an articulation point?
+//
+//  Parallel edges are handled (two edges between the same pair are NOT bridges).
+//  O(n + m), no recursion.
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
 
-struct Bridges {
-    int n, m = 0;
-    vector<vector<pair<int, int>>> adj;     // (neighbour, edge id)
-    vector<int> bridges;                    // ids of bridge edges
-    vector<char> is_art;                    // is_art[v] = v is a cut vertex
+// ======================= COPY FROM HERE =======================
+vector<vector<pair<int, int>>> brAdj;   // brAdj[v] = {(neighbour, edge id)}
+int brEdges;
+vector<char> isBridge, isCut;
 
-    // n nodes (0-indexed).
-    Bridges(int n = 0) : n(n), adj(n) {}
+void brInit(int N) { brAdj.assign(N, {}); brEdges = 0; }
 
-    // Add undirected edge u - v. Edge ids are assigned in call order (0, 1, 2...).
-    void add_edge(int u, int v) {
-        adj[u].push_back({v, m});
-        adj[v].push_back({u, m});
-        m++;
-    }
+void brAddEdge(int u, int v) {
+    brAdj[u].push_back({v, brEdges});
+    brAdj[v].push_back({u, brEdges});
+    brEdges++;
+}
 
-    // Compute bridges and articulation points using low-link values.
-    // low[v] = smallest tin reachable from v's subtree using one back edge.
-    //   edge (p, v) is a bridge          iff low[v] >  tin[p]
-    //   p is a cut vertex because of v   iff low[v] >= tin[p]   (p non-root)
-    //   root is a cut vertex             iff it has >= 2 DFS children
-    void run() {
-        bridges.clear();
-        is_art.assign(n, 0);
-        vector<int> tin(n, -1), low(n, 0), it(n, 0), pe(n, -1), par(n, -1);
-        int timer = 0;
-        for (int s = 0; s < n; s++) {
-            if (tin[s] != -1) continue;
-            int root_children = 0;
-            vector<int> st = {s};
-            tin[s] = low[s] = timer++;
-            while (!st.empty()) {
-                int v = st.back();
-                if (it[v] < (int)adj[v].size()) {
-                    auto [u, id] = adj[v][it[v]++];
-                    if (id == pe[v]) continue;              // skip the edge we came by
-                    if (tin[u] != -1) {
-                        low[v] = min(low[v], tin[u]);       // back edge
-                    } else {
-                        pe[u] = id; par[u] = v;
-                        tin[u] = low[u] = timer++;
-                        st.push_back(u);
-                    }
-                } else {
-                    st.pop_back();
-                    if (st.empty()) break;
-                    int p = st.back();
-                    low[p] = min(low[p], low[v]);
-                    if (low[v] > tin[p]) bridges.push_back(pe[v]);
-                    if (p == s) root_children++;
-                    else if (low[v] >= tin[p]) is_art[p] = 1;
+// DFS numbers every node with tin (discovery time).
+// low[v] = smallest tin that v's subtree can reach using ONE edge that is not a tree edge.
+//   tree edge p - v is a bridge   iff low[v] >  tin[p]   (v's subtree cannot climb above v)
+//   p (not root) is a cut vertex  iff low[v] >= tin[p]   for some child v
+//   the root is a cut vertex      iff it has 2 or more DFS children
+void brRun() {
+    int N = brAdj.size();
+    isBridge.assign(brEdges, 0);
+    isCut.assign(N, 0);
+    vector<int> tin(N, -1), low(N, 0), it(N, 0), parentEdge(N, -1);
+    int timer = 0;
+    for (int s = 0; s < N; s++) {
+        if (tin[s] != -1) continue;
+        int rootChildren = 0;
+        vector<int> st = {s};
+        tin[s] = low[s] = timer++;
+        while (!st.empty()) {
+            int v = st.back();
+            if (it[v] < (int)brAdj[v].size()) {
+                auto [u, id] = brAdj[v][it[v]++];
+                if (id == parentEdge[v]) continue;          // don't go back on the same edge
+                if (tin[u] != -1) low[v] = min(low[v], tin[u]);   // back edge
+                else {                                       // tree edge: go down
+                    parentEdge[u] = id;
+                    tin[u] = low[u] = timer++;
+                    st.push_back(u);
                 }
+            } else {                                         // v is finished
+                st.pop_back();
+                if (st.empty()) break;
+                int p = st.back();
+                low[p] = min(low[p], low[v]);
+                if (low[v] > tin[p]) isBridge[parentEdge[v]] = 1;
+                if (p == s) rootChildren++;
+                else if (low[v] >= tin[p]) isCut[p] = 1;
             }
-            if (root_children >= 2) is_art[s] = 1;
         }
+        if (rootChildren >= 2) isCut[s] = 1;
     }
-};
+}
+// ======================= COPY UNTIL HERE ======================
 
 #ifdef LOCAL
 int main() {
-    // triangle 0-1-2, bridge 2-3, triangle 3-4-5
-    Bridges g(6);
-    g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(2, 0);
-    g.add_edge(2, 3);
-    g.add_edge(3, 4); g.add_edge(4, 5); g.add_edge(5, 3);
-    g.run();
-    cout << g.bridges.size() << " " << g.bridges[0] << "\n";   // 1 3
-    cout << (int)g.is_art[2] << (int)g.is_art[3] << (int)g.is_art[0] << "\n";  // 110
+    // triangle 0-1-2, edge 2-3, triangle 3-4-5
+    brInit(6);
+    brAddEdge(0, 1); brAddEdge(1, 2); brAddEdge(2, 0);
+    brAddEdge(2, 3);                                         // edge id 3
+    brAddEdge(3, 4); brAddEdge(4, 5); brAddEdge(5, 3);
+    brRun();
+    for (int id = 0; id < brEdges; id++) if (isBridge[id]) cout << id << " ";   // 3
+    cout << "\n" << (int)isCut[2] << (int)isCut[3] << (int)isCut[0] << "\n";    // 110
+    brAddEdge(2, 3);                                         // a parallel edge
+    brRun();
+    cout << (int)isBridge[3] << "\n";                        // 0
 }
 #endif

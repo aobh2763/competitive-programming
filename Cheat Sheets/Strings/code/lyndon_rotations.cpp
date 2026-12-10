@@ -1,41 +1,31 @@
-// Lyndon words and cyclic rotations.
-// A Lyndon word is strictly smaller than all of its proper suffixes (equivalently, smaller
-// than all its rotations). Every string splits uniquely into a NON-INCREASING sequence of
-// Lyndon words (Duval's algorithm, O(n)). The same idea finds the lexicographically smallest
-// rotation of a string, which is the canonical form for "are these two necklaces equal?".
+// =====================================================================
+//  SMALLEST ROTATION & LYNDON FACTORIZATION (Duval) in O(n)
+//  Each block between two "=====" lines is INDEPENDENT: copy only the one you need.
+//
+//  HOW TO USE
+//    minRotationIndex(s);         // start of the lexicographically smallest rotation
+//    minRotation(s);              // that rotation itself ("cabab" -> "ababc")
+//    sameNecklace(a, b);          // is b a rotation of a?
+//    duval(s);                    // s split into Lyndon words w1 >= w2 >= ... >= wk
+//
+//  A rotation moves a prefix to the end: rotations of "abc" are abc, bca, cab.
+//  A Lyndon word is strictly smaller than every one of its rotations ("aab", "ab", "b").
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
 
-// Duval's algorithm: the Lyndon factorization of s as a list of words w1 >= w2 >= ... >= wk
-// with s = w1 w2 ... wk. O(n) time, O(1) extra memory besides the output.
-vector<string> duval(const string& s) {
-    int n = s.size();
-    vector<string> res;
-    for (int i = 0; i < n;) {
-        int j = i + 1, k = i;
-        while (j < n && s[k] <= s[j]) {
-            if (s[k] < s[j]) k = i; else k++;
-            j++;
-        }
-        while (i <= k) {
-            res.push_back(s.substr(i, j - k));
-            i += j - k;
-        }
-    }
-    return res;
-}
-
-// Start index of the lexicographically smallest rotation of s (the smallest such index if
-// there are ties). Duval on s + s. O(n)
-int min_rotation_index(const string& s) {
-    int n = s.size();
-    if (n == 0) return 0;
+// ===== minRotationIndex + minRotation + sameNecklace =====
+// Duval's algorithm run on s + s; the last Lyndon word that starts before n begins
+// at the smallest rotation.                                                         O(n)
+int minRotationIndex(const string& s) {
+    int N = s.size();
+    if (N == 0) return 0;
     string d = s + s;
     int i = 0, ans = 0;
-    while (i < n) {
+    while (i < N) {
         ans = i;
         int j = i + 1, k = i;
-        while (j < 2 * n && d[k] <= d[j]) {
+        while (j < 2 * N && d[k] <= d[j]) {
             if (d[k] < d[j]) k = i; else k++;
             j++;
         }
@@ -44,21 +34,49 @@ int min_rotation_index(const string& s) {
     return ans;
 }
 
-// The smallest rotation itself.
-string min_rotation(const string& s) {
-    int i = min_rotation_index(s);
+string minRotation(const string& s) {
+    int i = minRotationIndex(s);
     return s.substr(i) + s.substr(0, i);
 }
 
-// Are a and b rotations of each other (the same necklace)? Compare canonical forms. O(n)
-bool same_necklace(const string& a, const string& b) {
-    return a.size() == b.size() && min_rotation(a) == min_rotation(b);
+bool sameNecklace(const string& a, const string& b) {
+    return a.size() == b.size() && minRotation(a) == minRotation(b);
 }
+
+// ===== duval =====
+// Grow the current piece while it stays "a Lyndon word repeated, plus a prefix of it";
+// when a smaller character breaks that, cut off the full repeats.                    O(n)
+vector<string> duval(const string& s) {
+    int N = s.size();
+    vector<string> res;
+    for (int i = 0; i < N;) {
+        int j = i + 1, k = i;
+        while (j < N && s[k] <= s[j]) {
+            if (s[k] < s[j]) k = i; else k++;
+            j++;
+        }
+        while (i <= k) { res.push_back(s.substr(i, j - k)); i += j - k; }
+    }
+    return res;
+}
+// =====
 
 #ifdef LOCAL
 int main() {
-    for (auto& w : duval("banana")) cout << w << " ";                    // b an an a
-    cout << "\n" << min_rotation("cabab") << " " << min_rotation_index("cabab") << "\n";   // ababc 1
-    cout << same_necklace("abcde", "cdeab") << same_necklace("abc", "acb") << "\n";   // 10
+    for (auto& w : duval("banana")) cout << w << " ";                     // b an an a
+    cout << "\n" << minRotation("cabab") << " " << minRotationIndex("cabab") << "\n";   // ababc 1
+    cout << sameNecklace("abcde", "cdeab") << sameNecklace("abc", "acb") << "\n";      // 10
+    mt19937 rng(4);                                                       // brute-force check
+    for (int it = 0; it < 3000; it++) {
+        string s;
+        for (int i = rng() % 12 + 1; i--;) s += 'a' + rng() % 2;
+        int best = 0; string bs = s;
+        for (int i = 1; i < (int)s.size(); i++) {
+            string r = s.substr(i) + s.substr(0, i);
+            if (r < bs) { bs = r; best = i; }
+        }
+        if (best != minRotationIndex(s)) { cout << "BAD " << s << "\n"; return 0; }
+    }
+    cout << "brute OK\n";
 }
 #endif

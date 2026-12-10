@@ -1,0 +1,35 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[z0/.style={text=grayD}, z1/.style={text=ink}, z2/.style={text=ink}, z3/.style={text=ink}, gc/.style={rectangle, draw=grayD, fill=white, line width=0.8pt, minimum size=10mm, inner sep=0pt, font=\bfseries}]
+\def\s{1.15}
+\node[head] at (-1.4,2.1) {\texttt{lcs(a = ABCD, b = ACBD)}: \texttt{dp[i][j]} = LCS of the first $i$ letters of $a$ and first $j$ of $b$};
+
+\foreach \ch [count=\j] in {A,C,B,D} \node[font=\large\bfseries, text=blueD] at (\j*\s,1.0) {\ch};
+\foreach \ch [count=\i] in {A,B,C,D} \node[font=\large\bfseries, text=orangeD] at (-1.0,-\i*\s) {\ch};
+\node[lbl, anchor=east] at (0.45,1.0) {$b$ \textrightarrow};
+\node[lbl] at (-1.0,0) {$a$ \textdownarrow};
+\foreach \i/\row in {0/{0,0,0,0,0},1/{0,1,1,1,1},2/{0,1,1,2,2},3/{0,1,2,2,2},4/{0,1,2,2,3}}
+  \foreach \v [count=\j from 0] in \row
+    \node[gc, z\v] (d\i\j) at (\j*\s,-\i*\s) {\v};
+
+% walk-back path
+\foreach \p/\v in {44/3,33/2,23/2,12/1,11/1,00/0} \node[gc, col=green] at (d\p) {\v};
+\foreach \p/\v in {44/3,23/2,11/1} \node[gc, col=green, line width=2pt] at (d\p) {\v};
+\draw[arr, greenD] (d44.north west) -- (d33.south east);
+\draw[arr, greenD] (d33.north) -- (d23.south);
+\draw[arr, greenD] (d23.north west) -- (d12.south east);
+\draw[arr, greenD] (d12.west) -- (d11.east);
+\draw[arr, greenD] (d11.north west) -- (d00.south east);
+
+\node[note, anchor=north west] at (5*\s,-0.2) {
+  \textbf{Filling a cell:}\\[2pt]
+  letters equal \textrightarrow\ \textbf{diagonal} + 1\\
+  otherwise \textrightarrow\ max(\textbf{up}, \textbf{left})\\[8pt]
+  \textbf{Walking back} from the corner:\\[2pt]
+  \textcolor{greenD}{diagonal step on equal letters}\\
+  \textcolor{greenD}{= one letter of the LCS}\\
+  (thick cells: D, B, A, read backwards)\\[6pt]
+  answer \textrightarrow\ \textbf{"ABD"}, length 3};
+\end{tikzpicture}
+\end{document}

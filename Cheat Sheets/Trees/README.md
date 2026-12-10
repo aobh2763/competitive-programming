@@ -1,38 +1,55 @@
-# Trees & Range-Query Cheat Sheet
+# Trees & Range Queries
 
-Each `.cpp` file has a matching `.md` with the "when and why".
+Every topic has **code** (`code/*.cpp`) and an **explanation** (`notes/*.md`). Read the note first, then paste the code.
 
-## Which structure do I need?
+## How the code files work
 
-| Problem looks like...                                   | Use                          | File |
-|---------------------------------------------------------|------------------------------|------|
-| Point update + prefix/range **sum**                     | Fenwick                      | `fenwick` |
-| Point update + range min/max/gcd/any associative op     | Iterative segment tree       | `segtree` |
-| **Range** update + range query                          | Lazy segment tree            | `lazy_segtree` |
-| Static array, many range **min/max/gcd** queries        | Sparse table                 | `sparse_table` |
-| Static array, range **sum**                             | Plain prefix sums            | (no file needed) |
-| Connectivity, merging groups, Kruskal                   | DSU                          | `dsu` |
-| Subtree sizes, depth, diameter, subtree = range         | DFS / Euler tour             | `tree_basics` |
-| LCA, distance between nodes, k-th ancestor              | Binary lifting               | `lca` |
-| Path update/query on a tree (sum, max...), subtree query| Heavy-light decomposition    | `hld` |
+Every `.cpp` file has the same 4 parts, from top to bottom:
 
-## Constraint -> complexity guide
+1. a big comment saying what it does, with a **HOW TO USE** list of the function calls,
+2. (tree files only) `int n; vector<vector<int>> adj;`, meaning "your solution already has these",
+3. the code between `// ===== COPY FROM HERE =====` and `// ===== COPY UNTIL HERE =====`: plain global vectors + plain functions,
+4. a small example `main()` inside `#ifdef LOCAL`.
 
-| n               | Aim for              |
-|-----------------|----------------------|
-| n <= 10         | O(n!)                |
-| n <= 20         | O(2^n * n)           |
-| n <= 500        | O(n^3)               |
-| n <= 5,000      | O(n^2)               |
-| n <= 2e5 - 1e6  | O(n log n)           |
-| n <= 1e7        | O(n)                 |
+- **Paste only the part between the COPY lines** into your solution (above `main`).
+- Every function starts with its topic name (`fenAdd`, `segQuery`, `dsuUnite`, `lcaDist`…), so you can paste **several snippets into the same solution** without name clashes.
+- Everything is **0-based**, and every range is **inclusive** `[l, r]`, exactly like a normal `vector`. Input is often 1-based: do `l--, r--`.
+- Tree snippets use the global `adj` (adjacency list) that your solution already fills.
+- To run a file's example: `g++ -DLOCAL fenwick.cpp && ./a.out`.
 
-Rule of thumb: about 1e8 simple operations per second in C++.
+## Which one do I need?
 
-## Pitfalls that apply to everything here
+![Which tool do I need?](notes/images/chooser.png)
 
-- **Overflow:** sums of up to 2e5 values of 1e9 need `long long`.
-- **Indexing:** Fenwick is 1-indexed, the segment tree is 0-indexed half-open `[l, r)`, the lazy tree is 0-indexed inclusive `[l, r]`. Check before you call.
-- **Multiple test cases:** reset or rebuild every structure per test. Forgetting to clear `adj` is the classic bug.
-- **Recursion depth:** a path-shaped tree with n = 2e5 overflows a recursive DFS on many judges. These files use iterative DFS for that reason.
-- **Forests / disconnected graphs:** a single `dfs(0)` only covers one component.
+| Topic | Code | Notes | Per operation |
+|---|---|---|---|
+| Fenwick tree | [fenwick.cpp](code/fenwick.cpp) | [fenwick.md](notes/fenwick.md) | O(log n) |
+| Segment tree | [segtree.cpp](code/segtree.cpp) | [segtree.md](notes/segtree.md) | O(log n) |
+| Lazy segment tree | [lazy_segtree.cpp](code/lazy_segtree.cpp) | [lazy_segtree.md](notes/lazy_segtree.md) | O(log n) |
+| Sparse table | [sparse_table.cpp](code/sparse_table.cpp) | [sparse_table.md](notes/sparse_table.md) | O(1) query, no updates |
+| DSU | [dsu.cpp](code/dsu.cpp) | [dsu.md](notes/dsu.md) | ~O(1) |
+| Tree basics | [tree_basics.cpp](code/tree_basics.cpp) | [tree_basics.md](notes/tree_basics.md) | O(n) once |
+| LCA | [lca.cpp](code/lca.cpp) | [lca.md](notes/lca.md) | O(log n) |
+| HLD | [hld.cpp](code/hld.cpp) | [hld.md](notes/hld.md) | O(log² n) per path |
+
+All the pictures in the notes are drawn with LaTeX/TikZ: sources in [`notes/images/src/`](notes/images/src/), rebuild them with `notes/images/src/build.sh`.
+
+**Suggested learning order:** DSU → Fenwick → Segment tree → Tree basics → Sparse table → LCA → Lazy segment tree → HLD.
+
+## How big can n be? (≈ 10⁸ simple operations per second)
+
+| n up to | You can afford |
+|---|---|
+| 10 | O(n!) |
+| 20 | O(2ⁿ · n) |
+| 500 | O(n³) |
+| 5 000 | O(n²) |
+| 2·10⁵ – 10⁶ | O(n log n) |
+| 10⁷ | O(n) |
+
+## Bugs that hit everything in this folder
+
+- **Overflow:** 2·10⁵ values of 10⁹ add up to 2·10¹⁴ → use `long long` (the code does).
+- **1-based input:** subtract 1 from every index and node you read.
+- **Multiple test cases:** call the `...Init` / `...Build` function again, and `adj.assign(n, {})` so old edges disappear.
+- **Disconnected graphs (forests):** one DFS only covers one tree.

@@ -1,0 +1,28 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\node[head] at (-0.8,2.4) {Kahn's algorithm: repeatedly take a node with \textbf{in-degree 0} (nothing left before it)};
+\node[vtx, col=green] (5) at (0,1.2) {5};
+\node[vtx, col=green] (4) at (0,-1.2) {4};
+\node[vtx] (2) at (2.4,1.2) {2};
+\node[vtx] (0) at (2.4,-0.2) {0};
+\node[vtx] (3) at (4.8,1.2) {3};
+\node[vtx] (1) at (4.8,-1.2) {1};
+\foreach \a/\b in {5/2,5/0,4/0,4/1,2/3,3/1} \draw[arr, grayD] (\a) -- (\b);
+\foreach \v/\d in {5/0,4/0,2/1,0/2,3/1,1/2} \node[badge=gray] at ($(\v)+(0.42,0.42)$) {\d};
+\node[lbl, anchor=west] at (-0.8,-2.1) {\tikz\node[badge=gray]{2};\; = in-degree at the start};
+
+\begin{scope}[xshift=7.2cm, yshift=1.3cm]
+\node[font=\bfseries, anchor=west] at (0,0.6) {order (smallest ready first)};
+\foreach \v/\c [count=\k from 0] in {4/green,5/green,0/blue,2/blue,3/blue,1/blue} \node[vtx, col=\c] (o\k) at (\k*1.4,-0.3) {\v};
+\foreach \a/\b in {0/1,1/2,2/3,3/4,4/5} \draw[arr, grayD] (o\a) -- (o\b);
+\node[note, anchor=north west] at (0,-1.1) {
+  \textcolor{greenD}{\textbf{green}}: ready at the start (in-degree 0).\\
+  Taking a node removes its outgoing edges, which\\
+  lowers in-degrees; a node reaching 0 becomes ready.\\[6pt]
+  If some nodes \textbf{never} become ready, they are on a\\
+  cycle: \texttt{order.size() < n}.};
+\end{scope}
+\end{tikzpicture}
+\end{document}

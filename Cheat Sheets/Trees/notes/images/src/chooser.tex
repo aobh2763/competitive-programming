@@ -1,0 +1,54 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[
+  q/.style={rectangle, rounded corners=5pt, col=gray, line width=1pt, minimum height=9mm, inner xsep=7pt, font=\small\bfseries, align=center},
+  need/.style={font=\small, anchor=west, text=ink},
+  ans/.style={rectangle, rounded corners=4pt, line width=1pt, minimum height=7.5mm, inner xsep=6pt, font=\small\ttfamily\bfseries, anchor=west},
+  link/.style={line width=1.2pt, draw=grayD, rounded corners=6pt},
+]
+\def\cx{3.0} \def\sx{6.4} \def\nx{10.0} \def\ax{16.6}
+% rows
+\def\r{0.95}
+
+\node[q, col=blue] (root) at (0,-5.2*\r) {What is\\ the input?};
+
+\node[q] (tree)   at (\cx,-1.5*\r)  {a tree};
+\node[q] (array)  at (\cx,-7.0*\r)  {an array};
+\node[q] (groups) at (\cx,-11.5*\r) {groups that\\merge};
+
+\node[q] (static) at (\sx,-4.5*\r)  {never\\changes};
+\node[q] (one)    at (\sx,-7.0*\r)  {one element\\changes};
+\node[q] (range)  at (\sx,-9.5*\r)  {whole ranges\\change};
+
+\foreach \y/\need/\ans/\c [count=\k] in {
+   0/{parent, depth, subtree size, diameter}/{tree\_basics}/blue,
+   1/{sum / update over the subtree of $v$}/{tree\_basics + fenwick}/blue,
+   2/{distance, LCA, $k$-th ancestor (no updates)}/{lca}/blue,
+   3/{path $u \to v$ queries with updates}/{hld + segtree}/blue,
+   4/{range sum}/{prefix sums}/green,
+   5/{range min / max / gcd}/{sparse\_table}/green,
+   6/{range sum / counting}/{fenwick}/orange,
+   7/{range min / max / gcd / anything}/{segtree}/orange,
+   8/{but only single-element questions}/{fenwick (difference trick)}/purple,
+   9/{range sum / min / max}/{lazy\_segtree}/purple,
+   11/{"are $a$ and $b$ connected?", Kruskal}/{dsu}/red}
+{
+  \node[need] (n\k) at (\nx-0.9,-\y*\r) {\need};
+  \node[ans, col=\c] (a\k) at (\ax-0.9,-\y*\r) {\ans};
+  \draw[link, densely dotted] (n\k.east) -- (a\k.west);
+}
+% edges
+\foreach \t in {tree,array,groups} \draw[link] (root.east) -- ++(0.35,0) |- (\t.west);
+\foreach \t in {static,one,range} \draw[link] (array.east) -- ++(0.35,0) |- (\t.west);
+\foreach \k in {1,2,3,4} \draw[link] (tree.east) -- ++(0.35,0) |- (n\k.west);
+\foreach \k in {5,6} \draw[link] (static.east) -- ++(0.35,0) |- (n\k.west);
+\foreach \k in {7,8} \draw[link] (one.east) -- ++(0.35,0) |- (n\k.west);
+\foreach \k in {9,10} \draw[link] (range.east) -- ++(0.35,0) |- (n\k.west);
+\draw[link] (groups.east) -- ++(0.35,0) |- (n11.west);
+
+\node[head, font=\large\bfseries] at (-0.9,1.3) {Which tool do I need?};
+\node[lbl, anchor=west] at (\nx-0.9,0.75) {you need\dots};
+\node[lbl, anchor=west] at (\ax-0.9,0.75) {use this file};
+\end{tikzpicture}
+\end{document}

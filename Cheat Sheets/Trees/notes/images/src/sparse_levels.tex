@@ -1,0 +1,32 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\def\w{1.15}
+\node[head] at (-3.6,1.75) {Building the table: \texttt{sp[j][i]} = min of the block starting at $i$ with length $2^j$};
+
+\foreach \i in {0,...,6} \node[lbl, font=\footnotesize\bfseries] at (\i*\w,0.8) {\i};
+\node[lbl, anchor=east] at (-0.7,0.8) {start $i$};
+
+\foreach \i/\v in {0/5,1/3,2/8,3/1,4/9,5/2,6/7}  \node[cell] (s0\i) at (\i*\w,0) {\v};
+\foreach \i/\v in {0/3,1/3,2/1,3/1,4/2,5/2}      \node[cell] (s1\i) at (\i*\w,-1.5) {\v};
+\foreach \i/\v in {0/1,1/1,2/1,3/1}              \node[cell] (s2\i) at (\i*\w,-3.0) {\v};
+
+\node[note, anchor=east] at (-0.7,0)    {\texttt{sp[0]} \textcolor{muted}{length 1 (the array)}};
+\node[note, anchor=east] at (-0.7,-1.5) {\texttt{sp[1]} \textcolor{muted}{length 2}};
+\node[note, anchor=east] at (-0.7,-3.0) {\texttt{sp[2]} \textcolor{muted}{length 4}};
+
+% highlight how sp[2][1] is built
+\node[cell, col=green] at (1*\w,-1.5) {3};
+\node[cell, col=green] at (3*\w,-1.5) {1};
+\node[cell, col=orange, line width=1.6pt] (t) at (1*\w,-3.0) {1};
+\draw[arr, greenD] (s11.south) to[out=-90,in=120] (t.north west);
+\draw[arr, greenD] (s13.south) to[out=-90,in=60] (t.north east);
+
+% the block it covers
+\draw[orangeD, line width=1.2pt, rounded corners=3pt, dashed] ({1*\w-0.55},0.5) rectangle ({4*\w+0.55},-0.5);
+
+\node[note] at (-3.6,-4.1) {\texttt{sp[2][1]} $= \min(\texttt{sp[1][1]}, \texttt{sp[1][3]}) = \min(3, 1) = 1$
+  \\[3pt] \textcolor{muted}{a block of length 4 = two blocks of length 2. \;\textcolor{orangeD}{Dashed}: the 4 elements it covers.}};
+\end{tikzpicture}
+\end{document}

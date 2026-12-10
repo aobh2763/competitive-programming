@@ -1,0 +1,21 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[gc/.style={rectangle, draw=grayD, fill=white, line width=1pt, minimum width=30mm, minimum height=13mm, inner sep=2pt, align=center, font=\small}]
+\node[head] at (-0.4,1.6) {\texttt{editDistance}: the 3 ways to reach cell \texttt{dp[i][j]}};
+\node[gc] (d) at (0,0) {\texttt{dp[i-1][j-1]}};
+\node[gc] (u) at (6.2,0) {\texttt{dp[i-1][j]}};
+\node[gc] (l) at (0,-3.4) {\texttt{dp[i][j-1]}};
+\node[gc, col=orange, line width=1.8pt] (c) at (6.2,-3.4) {\texttt{dp[i][j]}};
+\draw[arr, greenD] (d) -- node[sloped, above, font=\footnotesize, text=greenD, align=center] {\textbf{match} +0 if $a[i{-}1] = b[j{-}1]$\\ \textbf{replace} +1 otherwise} (c);
+\draw[arr, blueD] (u) -- node[right, font=\footnotesize, align=left] {+1\\\textbf{delete} $a[i{-}1]$} (c);
+\draw[arr, purpleD] (l) -- node[below, font=\footnotesize] {+1 \; \textbf{insert} $b[j{-}1]$} (c);
+\node[note, anchor=north west] at (9.2,0.3) {
+  \texttt{dp[i][j]} = cost to turn the first $i$ letters of $a$\\
+  into the first $j$ letters of $b$ = the \textbf{min} of the 3 arrows.\\[6pt]
+  Base cases: \texttt{dp[i][0] = i} (delete everything),\\
+  \hphantom{Base cases: }\texttt{dp[0][j] = j} (insert everything).\\[6pt]
+  \textcolor{muted}{Each row only needs the row above it,}\\
+  \textcolor{muted}{so the code keeps just two rows.}};
+\end{tikzpicture}
+\end{document}

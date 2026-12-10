@@ -1,35 +1,65 @@
-# Primitive Roots & Discrete Logarithm
+# Discrete Log & Primitive Root
 
-**File:** `discrete_log.cpp`
+**Code:** [`discrete_log.cpp`](../code/discrete_log.cpp)
 
-## What it does
-- `primitive_root(p)`: the smallest generator of the multiplicative group modulo prime `p`.
-- `discrete_log(a, b, m)`: the smallest `x >= 0` with `a^x = b (mod m)`, or `-1`. Works even when `gcd(a, m) > 1`.
+> **In one sentence:** to solve `aˣ ≡ b (mod m)` split `x = i·s − j` with `s ≈ √m`; store the `s` "baby" values `b·aʲ` in a hash map and walk the `s` "giant" values `a^(i·s)` until one matches: O(√m) instead of O(m).
 
-## Use it when
-- "Find x such that `a^x = b (mod m)`" (the discrete logarithm problem).
-- You need a generator to turn multiplication into addition: with `g` primitive, every nonzero `a = g^k`, so products become sums of exponents.
-- You need a root of unity for NTT with a different prime.
-- Counting solutions of `x^k = a (mod p)`: take logs with respect to a primitive root, then solve a linear congruence.
+---
 
-## Complexity
-O(sqrt(m)) time and memory for BSGS. `primitive_root` is O(sqrt p) for the factorization of `p - 1`, plus a small number of exponentiations.
+## 1. When do I reach for it?
 
-## How BSGS works
-Write `x = n*p - q` with `n = ceil(sqrt(m))`. Then `a^x = b` becomes `a^(n*p) = b * a^q`.
-1. **Baby steps:** store `b * a^q` for `q = 0..n` in a hash map.
-2. **Giant steps:** for `p = 1..n`, look up `a^(n*p)`.
+- *"Find the smallest x with aˣ ≡ b (mod m)"*.
+- Turning a product problem into a sum problem: with a primitive root `g`, every `y ≠ 0 mod p` is `g^k`, so `y₁·y₂` becomes `k₁ + k₂` (mod `p − 1`).
+- Solving `xᵏ ≡ b (mod p)`: write `x = g^y`, `b = g^t`, then `k·y ≡ t (mod p − 1)` is a linear equation ([gcd_crt](gcd_crt.md)).
 
-For `gcd(a, m) > 1` the code first divides common factors out of `a`, `b` and `m` (tracking a shift), until the modulus is coprime to `a`, then runs the steps above.
+---
 
-## Primitive roots
-- Exist exactly for `m = 1, 2, 4, p^k, 2p^k` (p an odd prime). This file handles prime moduli.
-- `g` is a primitive root of prime `p` iff `g^((p-1)/q) != 1` for every prime `q | p - 1`.
-- 998244353 has root 3, 1e9+7 has root 5.
+## 2. The idea (in pictures)
 
-## Pitfalls
-- Intermediate products use plain `long long`, so keep `m` below about 3e9.
-- The hash map can be attacked by anti-hash tests on some judges. Use a custom hash, or sort a vector of pairs and binary search.
-- `discrete_log` returns the **smallest** `x >= 0`. For the full solution set, find the multiplicative order of `a` and add multiples of it.
-- Edge cases: `m = 1` returns 0, and `b = 1` returns 0 (since `a^0 = 1`).
-- If no solution exists it returns `-1`, which is not a valid exponent, so check it.
+![baby-step giant-step](images/bsgs.png)
+
+`a^(i·s) = b · aʲ` means `a^(i·s − j) = b`. Every `x` in `[0, s²]` can be written as `i·s − j`, so
+checking `s` giant values against `s` baby values covers all of them.
+
+A **primitive root** `g` of a prime `p` is a number whose powers `g¹, g², …, g^(p−1)` hit every
+`1..p−1`. To test a candidate: `g^((p−1)/q) ≠ 1` for every prime `q` dividing `p − 1`.
+
+---
+
+## 3. How to use it
+
+| Call | Meaning | Time |
+|---|---|---|
+| `discreteLog(a, b, m)` | smallest `x ≥ 0` with `aˣ ≡ b (mod m)`, or `-1`. **Any** `m` up to ~3·10⁹ | O(√m) |
+| `primitiveRoot(p)` | smallest primitive root of the prime `p` | O(√p + tries · log p) |
+
+```cpp
+int main() {
+    ll a, b, m; cin >> a >> b >> m;
+    cout << discreteLog(a, b, m) << "\n";        // 2 8 13 -> 3
+}
+```
+
+---
+
+## 4. Tricks
+
+- **Primitive roots worth remembering:** 3 for 998244353, 5 for 10⁹ + 7.
+- **k-th root mod p** (1106F): `discreteLog(g, b, p)` gives `t`, solve `k·y ≡ t (mod p − 1)`, answer `g^y`.
+- **Many queries with the same `a` and `m`:** keep the hash map of giant steps and only redo the baby side.
+
+---
+
+## 5. Pitfalls
+
+- `unordered_map` with `√m ≈ 5·10⁴` entries is fine; with many test cases, `reserve` it or it gets slow.
+- `m` above ~3·10⁹: products overflow; switch to `mulmod`.
+- `x = 0` is a valid answer when `b ≡ 1` (the code checks that first).
+
+---
+
+## 6. Practice (Codeforces)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [1106F Lunar New Year and a Recursive Sequence](https://codeforces.com/problemset/problem/1106/F) | 2400 | matrix power on exponents, then a k-th root via discrete log |

@@ -1,0 +1,25 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\node[head] at (-3.2,4.0) {Arithmetic mod 7 = arithmetic on a clock with 7 positions};
+\draw[grayD, line width=1pt] (0,0) circle (2.1);
+\foreach \k in {0,...,6} {
+  \pgfmathsetmacro\ang{90-\k*360/7}
+  \node[vtx, col=gray] (p\k) at (\ang:2.1) {\k};
+}
+\node[vtx, col=blue] at (p5) {5};
+\node[vtx, col=green, line width=2pt] at (p2) {2};
+\draw[arr, blueD] ([shift={(90-5*360/7-12:2.75)}]0,0) arc[start angle=90-5*360/7-12, end angle=90-9*360/7+12, radius=2.75];
+\node[font=\footnotesize\bfseries, text=blueD] at (90-7*360/7:3.25) {+4};
+\node[note, anchor=north west] at (3.6,2.4) {
+  $5 + 4 = 9$, and $9 = 7 + \mathbf{2}$: \;so $(5 + 4) \bmod 7 = \mathbf{2}$.\\[6pt]
+  Every number lands on one of $0 \dots 6$ (its remainder),\\
+  and $+$, $-$, $\times$ give the same position whether you\\
+  reduce before or after: \;$(a \cdot b) \bmod m = (a \bmod m)(b \bmod m) \bmod m$.\\[8pt]
+  \textbf{Careful in C++:}\\
+  \texttt{-3 \% 7} is \texttt{-3}, not 4 \textrightarrow\ write \texttt{((x \% m) + m) \% m}.\\[4pt]
+  \textbf{Division} is not “go backwards”: $x / y$ means $x \cdot y^{-1}$,\\
+  where $y \cdot y^{-1} = 1 \pmod m$. \;Example: $3^{-1} = 5$ (mod 7), since $3 \cdot 5 = 15 = 2 \cdot 7 + 1$.};
+\end{tikzpicture}
+\end{document}

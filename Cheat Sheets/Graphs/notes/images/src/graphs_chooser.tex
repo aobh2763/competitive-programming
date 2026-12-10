@@ -1,0 +1,32 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[
+  q/.style={rectangle, rounded corners=5pt, col=gray, line width=1pt, minimum height=9mm, minimum width=58mm, inner xsep=7pt, font=\small\bfseries, align=center},
+  ans/.style={rectangle, rounded corners=4pt, line width=1pt, minimum height=8mm, inner xsep=6pt, font=\small\ttfamily\bfseries},
+  link/.style={arr, grayD},
+  yes/.style={font=\footnotesize\bfseries, text=greenD},
+  no/.style={font=\footnotesize\bfseries, text=redD},
+]
+\node[head, font=\large\bfseries] at (-3,1.3) {Shortest path: which algorithm?};
+\node[q] (a) at (0,0) {distances between \textbf{all pairs}, $n \le 400$?};
+\node[q] (b) at (0,-1.6) {every edge has the \textbf{same} weight?};
+\node[q] (c) at (0,-3.2) {weights are only \textbf{0 or 1}?};
+\node[q] (d) at (0,-4.8) {some weight is \textbf{negative}?};
+\node[ans, col=purple] (A) at (6.2,0) {floyd\_warshall};
+\node[ans, col=blue] (B) at (6.2,-1.6) {graphBfs / gridBfs};
+\node[ans, col=green] (C) at (6.2,-3.2) {zeroOneBfs};
+\node[ans, col=red] (D) at (6.2,-4.8) {bellmanFord};
+\node[ans, col=orange] (E) at (0,-6.4) {dijkstra};
+\foreach \x/\y in {a/A,b/B,c/C,d/D} \draw[link] (\x) -- node[above, yes] {yes} (\y);
+\foreach \x/\y in {a/b,b/c,c/d,d/E} \draw[link] (\x) -- node[right, no] {no} (\y);
+\node[note, anchor=north west] at (9.0,0.3) {
+  \textbf{Other questions}\\[4pt]
+  connected groups \textrightarrow\ \texttt{findComponents}\\
+  two teams / odd cycle \textrightarrow\ \texttt{isBipartite}\\
+  order with dependencies \textrightarrow\ \texttt{topoSort}\\
+  groups in a directed graph \textrightarrow\ \texttt{sccRun}\\
+  critical edges / nodes \textrightarrow\ \texttt{brRun}\\
+  cheapest way to connect all \textrightarrow\ \texttt{kruskal}};
+\end{tikzpicture}
+\end{document}

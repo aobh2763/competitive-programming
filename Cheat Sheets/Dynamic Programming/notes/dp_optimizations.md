@@ -1,44 +1,108 @@
-# DP Optimizations: Divide & Conquer and Knuth
+# DP Optimizations (Divide & Conquer, Knuth)
 
-**File:** `dp_optimizations.cpp`
+**Code:** [`dp_optimizations.cpp`](../code/dp_optimizations.cpp)
 
-## What it does
-Two techniques that make a **correct but slow** DP fast:
-- `dc_optimization`: layered DP `dp[j][i] = min_p dp[j-1][p] + cost(p, i)`, in O(k * n log n) instead of O(k * n^2).
-- `knuth_optimization`: interval DP, in O(n^2) instead of O(n^3).
+> **In one sentence:** when a "try every split point" DP is correct but too slow, and the best split point only moves in one direction, you can search a much smaller range of split points.
 
-## Use it when
-- You already have a correct O(k n^2) or O(n^3) DP, the limits are too big, and the transition has a **monotone optimal split point**.
-- Typical: "split an array into `k` groups minimizing a cost" (D&C), "merge adjacent piles / optimal binary search tree" (Knuth).
+---
 
-## Divide & conquer optimization
-Let `opt(i)` be the best split point `p` for `i`. If `opt(i) <= opt(i+1)` (monotone), compute `opt(mid)` by scanning its allowed range, then recurse: the left half only looks at `p <= opt(mid)`, the right half at `p >= opt(mid)`. Each recursion level scans O(n) total, so a layer costs O(n log n).
+## 1. When do I reach for it?
 
-**Condition (sufficient):** `cost(a, c) + cost(b, d) <= cost(a, d) + cost(b, c)` for `a <= b <= c <= d` (the quadrangle inequality). Costs like (sum of a segment)^2 satisfy it.
+| You have | Too slow because | Use | Becomes |
+|---|---|---|---|
+| `dp[g][i] = min over p < i of dp[g-1][p] + cost(p, i)` ("cut into exactly k groups") | O(k·n²) | **Divide & conquer** | O(k·n log n) |
+| `dp[i][j] = min over i ≤ m < j of dp[i][m] + dp[m+1][j] + cost(i, j)` (interval DP) | O(n³) | **Knuth** | O(n²) |
+| `dp[i] = min over j of dp[j] + (j-part)·(i-part)` | O(n²) | [Convex hull trick](convex_hull_trick.md) | O(n log n) |
 
-## Knuth optimization
-For `dp[i][j] = min_{i<=m<j} dp[i][m] + dp[m+1][j] + cost(i, j)`, the optimum satisfies `opt[i][j-1] <= opt[i][j] <= opt[i+1][j]`. Scanning only that range totals O(n^2).
+Both tricks only work if `opt` (the best split) is **monotone**. In practice that holds when the cost
+is something like "(sum of the group)²", "number of equal pairs in the group" or "sum of the segment":
+costs where merging two groups never gets cheaper and longer groups cost more.
+**Do not prove it, test it:** compare with the slow DP on random small inputs.
 
-**Condition:** `cost` satisfies the quadrangle inequality and is monotone on nested intervals (`cost(b, c) <= cost(a, d)` for `a <= b <= c <= d`). A positive segment sum works.
+---
 
-## Complexity
-| Technique   | Before          | After           |
-|-------------|-----------------|-----------------|
-| D&C         | O(k * n^2)      | O(k * n log n)  |
-| Knuth       | O(n^3)          | O(n^2)          |
+## 2. The idea (in pictures)
 
-## How to be sure it is allowed
-1. Prove the quadrangle inequality, **or**
-2. Write the slow DP and the fast DP, then **stress test** them on random small inputs (see `utilities/stress/`). Almost every wrong application shows up within a few hundred tests.
+**Divide & conquer.** Within one layer, the best split for item `i` never moves left as `i` grows.
+So compute the middle item by brute force, and the left half only searches splits up to its
+best split, the right half only from there:
 
-## Related techniques
-- **Convex hull trick / Li Chao:** when the cost splits into line-like terms (`convex_hull_trick`).
-- **Monotone queue (sliding window) DP:** `dp[i] = min over j in [i-w, i)`, use a deque (see `utilities/array_utils.cpp`).
-- **Aliens trick (Lagrangian relaxation):** removes the layer count `k` when the answer is convex in `k`.
+![monotone opt and the recursion](images/opt_dc.png)
 
-## Pitfalls
-- A wrong assumption does **not** crash. It just returns a slightly wrong answer.
-- `dc_optimization` needs `k <= n` (every group non-empty).
-- The cost function is called O(n log n) times per layer: make it O(1) (prefix sums).
-- Keep `INF` safe from overflow; layer 1 is handled directly as `cost(0, i)`.
-- Knuth needs `opt[i][i] = i` as the base and fills by increasing length.
+**Knuth.** For an interval DP, the best split of `[i, j]` lies between the best splits of
+`[i, j-1]` and `[i+1, j]`, which are already known (shorter segments):
+
+![Knuth window](images/opt_knuth.png)
+
+---
+
+## 3. How to use it
+
+**Divide & conquer:** write `dcCost(p, i)` = the cost of **one** group made of items `p+1 .. i`
+(items numbered `1..n`), then call `dcOptimization(n, k)`.
+
+| Call | Meaning | Time |
+|---|---|---|
+| `dcOptimization(n, k)` | min total cost of cutting items `1..n` into exactly `k` non-empty groups | O(k·n log n · cost) |
+
+```cpp
+// example in the file: cost of a group = (sum of the group)^2
+pre.assign(n + 1, 0);
+for (int i = 0; i < n; i++) pre[i + 1] = pre[i] + a[i];
+cout << dcOptimization(n, k) << "\n";
+```
+
+**Knuth:** write `knuthCost(i, j)` = the extra price of the final merge of `[i, j]`
+(items `0..n-1`), then call `knuthOptimization(n)`.
+
+| Call | Meaning | Time |
+|---|---|---|
+| `knuthOptimization(n)` | `dp[0][n-1]` of the interval DP above | O(n²) |
+
+```cpp
+// example in the file: merging [i, j] costs sum(a[i..j])  ("merge piles")
+cout << knuthOptimization(n) << "\n";
+```
+
+**Brute-force check** (keep this in a local file):
+
+```cpp
+// slow version of the D&C DP, O(k n^2)
+vector<vector<ll>> dp(k + 1, vector<ll>(n + 1, INF));
+dp[0][0] = 0;
+for (int g = 1; g <= k; g++)
+    for (int i = 1; i <= n; i++)
+        for (int p = 0; p < i; p++)
+            if (dp[g - 1][p] < INF) dp[g][i] = min(dp[g][i], dp[g - 1][p] + dcCost(p, i));
+// compare dp[k][n] with dcOptimization(n, k) on random tiny arrays
+```
+
+---
+
+## 4. Tricks
+
+- **Cost not O(1)?** (e.g. "number of equal pairs in a group", 868F) Keep a moving window `[curL, curR]` with
+  counts and move its ends while computing `dcCost`. Inside the D&C recursion the total movement stays O(n log n) per layer.
+- **"At most k groups"** = exactly `min(k, n)` groups if splitting never hurts; otherwise take the min over layers.
+- **Very large k** with a convex answer in k: the "Aliens trick" (Lagrangian relaxation) removes the k dimension (not in this file).
+
+---
+
+## 5. Pitfalls
+
+- **Monotonicity is not guaranteed.** Wrong `opt` → wrong answer with no error. Always run the brute-force check.
+- **Index conventions:** `dcCost(p, i)` = items `p+1..i` with `pre[i] − pre[p]`; `knuthCost(i, j)` = items `i..j` with `pre[j+1] − pre[i]`. Mixing them up is the #1 bug.
+- **Layer g needs at least g items:** `dcSolve(g, n, g-1, n-1)` handles that; do not start at item 1.
+
+---
+
+## 6. Practice (Codeforces, easiest first)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [833B The Bakery](https://codeforces.com/problemset/problem/833/B) | 2200 | k groups, cost = distinct values (also solvable with a segment tree) |
+| [868F Yet Another Minimization Problem](https://codeforces.com/problemset/problem/868/F) | 2500 | D&C with the moving-window cost |
+| [321E Ciel and Gondolas](https://codeforces.com/problemset/problem/321/E) | 2600 | D&C with a 2D prefix-sum cost |
+
+There is no well-known Codeforces problem that needs exactly Knuth; practise it by speeding up
+`mergePiles` from [interval_dp](interval_dp.md) and checking it against the O(n³) version.

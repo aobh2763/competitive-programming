@@ -1,0 +1,39 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[sbox/.append style={minimum width=15mm}]
+\newcommand\tree[8]{% styles: root, left, right, 4 leaves ; #8 = prefix
+  \node[sbox, #1] (#8r) at (0,0)        {\texttt{[0..3]}\\\textbf{\rv}};
+  \node[sbox, #2] (#8a) at (-2.4,-1.8)  {\texttt{[0..1]}\\\textbf{\av}};
+  \node[sbox, #3] (#8b) at (2.4,-1.8)   {\texttt{[2..3]}\\\textbf{7}};
+  \node[sbox, #4] (#8c) at (-3.6,-3.6)  {\texttt{[0]}\\\textbf{1}};
+  \node[sbox, #5] (#8d) at (-1.2,-3.6)  {\texttt{[1]}\\\textbf{2}};
+  \node[sbox, #6] (#8e) at (1.2,-3.6)   {\texttt{[2]}\\\textbf{3}};
+  \node[sbox, #7] (#8f) at (3.6,-3.6)   {\texttt{[3]}\\\textbf{4}};
+  \foreach \p/\q in {r/a,r/b,a/c,a/d,b/e,b/f} \draw[tedge] (#8\p) -- (#8\q);}
+
+\node[head] at (-4.6,1.85) {\texttt{lazyAdd(0, 1, +10)} on \texttt{a = [1, 2, 3, 4]} \;\textcolor{muted}{\normalfont(boxes show the range sum)}};
+
+% before
+\node[font=\bfseries, text=muted] at (0,0.98) {before};
+\def\rv{10}\def\av{3}
+\tree{}{}{}{}{}{}{}{L}
+
+% arrow
+\draw[arr, purpleD, line width=1.6pt] (4.6,-1.8) -- (6.4,-1.8);
+
+% after
+\begin{scope}[xshift=11cm]
+\node[font=\bfseries, text=muted] at (0,0.98) {after};
+\def\rv{30}\def\av{23}
+\tree{col=orange}{col=orange}{}{col=gray, dashed}{col=gray, dashed}{}{}{R}
+\node[pill, anchor=west] at ($(Ra.east)+(0.05,0.25)$) {tag +10};
+\node[lbl, text=muted] at ($(Rc.south)!0.5!(Rd.south)+(0,-0.4)$) {not touched: still \textbf{stale}};
+\end{scope}
+
+\node[note, anchor=north west] at (-4.6,-4.9) {
+  Box \texttt{[0..1]} is \textbf{fully inside} $[0,1]$: fix its sum now ($3 + 10\cdot 2 = 23$), stick a note
+  \textcolor{purpleD}{\textbf{tag +10}} on it (\textit{"my children still owe +10"}) and \textbf{stop}.\\
+  The parent is recomputed on the way back up ($23 + 7 = 30$). The leaves are only fixed if someone visits them later.};
+\end{tikzpicture}
+\end{document}

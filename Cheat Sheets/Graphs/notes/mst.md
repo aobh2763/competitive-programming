@@ -1,32 +1,85 @@
-# Minimum Spanning Tree (Kruskal)
+# MST (Minimum Spanning Tree, Kruskal)
 
-**File:** `mst.cpp`
+**Code:** [`mst.cpp`](../code/mst.cpp)
 
-## What it does
-Picks `n - 1` edges that connect all nodes with the **minimum total weight**. If the graph is disconnected it returns a minimum spanning forest and sets `connected = false`.
+> **In one sentence:** sort the edges from cheapest to most expensive and keep each one that connects two parts not connected yet; the kept edges are the cheapest way to connect everything.
 
-## Use it when
-- "Connect all cities/computers with minimum total cost."
-- "Minimize the maximum edge on a path between two nodes." The MST path minimizes the bottleneck (minimax path).
-- Clustering: stop Kruskal early after `n - k` merges to get `k` groups.
-- "Second best MST", "is this edge in some MST?" (see tricks).
+---
 
-## Complexity
-O(m log m) for the sort, near-constant per DSU operation. Memory O(n + m).
+## 1. When do I reach for it?
 
-## How it works
-Sort edges by weight. Walk through them; keep an edge iff its endpoints are in different DSU components (so it does not create a cycle).
+- *"Connect all cities with roads / cables at minimum total cost."*
+- *"Minimise the largest edge on the paths"* (the MST also minimises the maximum edge between any two nodes).
+- *"Is edge e in some / every MST?"*, *"MST if edge e must be used"* (609E, 160D).
+- Graphs where the edges are implicit (every pair with some cost) but only a few can matter (1513D, 1095F).
 
-## Tricks
-- **Max spanning tree:** sort in descending order.
-- **Bottleneck path between u and v:** the largest edge on the MST path between them. Use LCA with max-edge tracking (see `lca.md` in the trees folder).
-- **Edge in some MST?** An edge `(u, v, w)` belongs to some MST iff `w <=` the bottleneck between `u` and `v` in the MST built without it. Equivalent: process edges in equal-weight groups, check connectivity before uniting.
-- **Unique MST?** All MSTs share the same multiset of weights. The MST is unique iff, for every group of equal-weight edges, each edge that is accepted could not have been swapped for another edge of the same weight that connects the same two components.
-- **Prim:** O(n^2) with a matrix or O(m log n) with a heap, useful for dense graphs.
+---
 
-## Pitfalls
-- `used` stores indices into the **input** edge vector, not positions after sorting.
-- Check `connected` before trusting `cost`: a disconnected graph has no spanning tree.
-- Use `long long` for cost.
-- Ties are broken arbitrarily. If the problem asks for a specific MST (e.g. lexicographically smallest edge list), sort with a secondary key.
-- Self-loops and multi-edges are fine, the DSU ignores useless ones.
+## 2. The idea (in pictures)
+
+![Kruskal](images/mst_kruskal.png)
+
+Why is taking the cheapest safe? Consider any cut of the nodes into two sides: the cheapest edge
+crossing it can always be swapped into a spanning tree without increasing the cost. Kruskal's
+"cheapest edge joining two different parts" is always such an edge.
+
+"Different parts?" is answered by a DSU (`mstFind`), almost O(1) per edge.
+
+---
+
+## 3. How to use it
+
+```cpp
+vector<Edge> edges;
+edges.push_back({u, v, w});
+auto [cost, used] = kruskal(n, edges);
+```
+
+| Result | Meaning |
+|---|---|
+| `cost` | total weight of the chosen edges |
+| `used` | indices into `edges` of the chosen edges |
+| `used.size() == n - 1` | the graph is connected (otherwise you got a spanning **forest**) |
+
+Time: O(m log m) for the sort.
+
+```cpp
+int main() {
+    int m; cin >> n >> m;
+    vector<Edge> edges(m);
+    for (auto& e : edges) { cin >> e.u >> e.v >> e.w; e.u--; e.v--; }
+    auto [cost, used] = kruskal(n, edges);
+    if ((int)used.size() != n - 1) cout << "IMPOSSIBLE\n";
+    else cout << cost << "\n";
+}
+```
+
+---
+
+## 4. Tricks
+
+- **Maximum spanning tree:** sort in decreasing order (or negate the weights).
+- **Forced edges:** process them first (add to the DSU and the cost), then run the rest.
+- **Special offers + a default cost** (1095F): the cheapest node connects to everyone, add those `n − 1` edges to the offers, then Kruskal.
+- **Second-best MST / MST containing edge e:** MST cost − (largest edge on the MST path between e's ends) + w(e). The "largest edge on a path" comes from [LCA](../../Trees/notes/lca.md) with max-jumps.
+- **Dense graph (n ≤ 5000, every pair is an edge):** Prim with an O(n²) array is faster than sorting n² edges.
+
+---
+
+## 5. Pitfalls
+
+- 1-based input: subtract 1 from `u` and `v`.
+- Use `ll` for the total cost.
+- If the graph is disconnected the answer is usually "impossible": check `used.size()`.
+
+---
+
+## 6. Practice (Codeforces, easiest first)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [25D Roads not only in Berland](https://codeforces.com/problemset/problem/25/D) | 1900 | DSU: find useless edges and the parts to join |
+| [1095F Make It Connected](https://codeforces.com/problemset/problem/1095/F) | 1900 | add the n − 1 cheap edges, then Kruskal |
+| [1513D GCD and MST](https://codeforces.com/problemset/problem/1513/D) | 2000 | implicit edges, take cheap ones greedily |
+| [609E Minimum spanning tree for each edge](https://codeforces.com/problemset/problem/609/E) | 2100 | MST + max edge on a tree path |
+| [1108F MST Unification](https://codeforces.com/problemset/problem/1108/F) | 2100 | equal weights: which edges are interchangeable |

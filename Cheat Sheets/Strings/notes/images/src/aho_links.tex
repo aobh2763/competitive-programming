@@ -1,0 +1,25 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[lt/.style={vtx, font=\ttfamily\bfseries}, lk/.style={-{Stealth[length=2.4mm]}, line width=1.1pt, redD, densely dashed}]
+\node[head] at (-0.6,3.0) {Aho--Corasick for \texttt{he}, \texttt{she}, \texttt{his}, \texttt{hers}: \;trie + \textcolor{redD}{suffix links}};
+\node[vtx, col=gray] (r) at (0,0) {};
+\node[lbl, below=2pt of r] {root};
+\node[lt] (h) at (1.8,1.3) {h};
+\node[lt, col=green] (he) at (3.6,2.0) {e}; \node[lt] (her) at (5.4,2.0) {r}; \node[lt, col=green] (hers) at (7.2,2.0) {s};
+\node[lt] (hi) at (3.6,0.6) {i}; \node[lt, col=green] (his) at (5.4,0.6) {s};
+\node[lt] (s) at (1.8,-1.8) {s}; \node[lt] (sh) at (3.6,-1.8) {h}; \node[lt, col=green] (she) at (5.4,-1.8) {e};
+\foreach \u/\v in {r/h,h/he,he/her,her/hers,h/hi,hi/his,r/s,s/sh,sh/she} \draw[tedge] (\u) -- (\v);
+\draw[lk] (she) to[bend right=8] (he);
+\draw[lk] (sh) to[bend left=8] (h);
+\draw[lk] (his) to[bend left=8] (s);
+\draw[lk] (hers) .. controls (8.2,-2.9) and (3.0,-3.0) .. (s);
+\node[note, anchor=west] at (8.4,0.9) {
+  A suffix link goes to the\\longest \textbf{proper suffix}\\that is also in the trie:\\[3pt]
+  \texttt{she} $\to$ \texttt{he}, \;\texttt{sh} $\to$ \texttt{h},\\\texttt{his} $\to$ \texttt{s}, \;\texttt{hers} $\to$ \texttt{s}.\\[5pt]
+  \textcolor{muted}{(links to the root not drawn)}};
+\node[note, anchor=north west] at (-0.6,-3.2) {
+  Reading the text, a letter with no trie edge makes you follow suffix links (precomputed in \texttt{acGo}).\\
+  Reaching \texttt{she} also means \texttt{he} just appeared: that's why counts are pushed along the links.};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,18 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[fc/.style={rectangle, draw=grayD, fill=white, line width=0.8pt, minimum width=10mm, minimum height=8mm, inner sep=0pt, font=\bfseries}]
+\node[head] at (-1.6,1.6) {\texttt{sumFloorDiv(10)}: \;$\lfloor 10 / i \rfloor$ only takes a few values, in \textbf{blocks}};
+\node[lbl, anchor=east] at (-0.7,0.65) {$i$};
+\node[lbl, anchor=east] at (-0.7,0) {$\lfloor 10/i \rfloor$};
+\foreach \i/\v/\c in {1/10/blue,2/5/green,3/3/orange,4/2/purple,5/2/purple,6/1/red,7/1/red,8/1/red,9/1/red,10/1/red} {
+  \node[lbl] at (\i*1.1-1.1,0.65) {\i};
+  \node[fc, col=\c] at (\i*1.1-1.1,0) {\v};
+}
+\foreach \l/\r/\c/\t in {1/1/blue/{l=1, r=1}, 2/2/green/{2..2}, 3/3/orange/{3..3}, 4/5/purple/{4..5}, 6/10/red/{6..10}}
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, line width=1pt, \c D] ({\l*1.1-1.1-0.45},-0.6) -- ({\r*1.1-1.1+0.45},-0.6) node[midway, below=5pt, font=\scriptsize, text=\c D] {\t};
+\node[note, anchor=north west] at (-1.6,-1.6) {
+  Start of a block $l$: value $q = \lfloor n / l \rfloor$, and the block ends at $r = \lfloor n / q \rfloor$. \;Then jump to $l = r + 1$.\\[3pt]
+  $10 + 5 + 3 + 2 \cdot 2 + 1 \cdot 5 = 27$. \;At most $2\sqrt{n}$ blocks, so $n = 10^{12}$ takes about $2 \cdot 10^6$ steps.};
+\end{tikzpicture}
+\end{document}

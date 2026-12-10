@@ -1,79 +1,83 @@
-// LCA with binary lifting
-// Preprocess: O(n log n) time and memory. Query: O(log n).
-// Also gives k-th ancestor and distance between nodes.
-// Iterative DFS for tin/tout, so it is safe on deep (path-like) trees.
+// =====================================================================
+//  LCA (Lowest Common Ancestor) with BINARY LIFTING
+//  Build O(n log n), each query O(log n). Nodes 0..n-1, global `adj`.
+//
+//  HOW TO USE  (after filling adj)
+//    lcaBuild(root);
+//    lca(u, v);               // lowest common ancestor
+//    lcaDist(u, v);           // number of edges on the path u - v
+//    kthAncestor(v, k);       // go k steps up from v  (-1 if past the root)
+//    lcaDepth[v]              // depth of v (root = 0)
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
 
-struct LCA {
-    int n, LOG;
-    vector<vector<int>> adj, up;    // up[j][v] = 2^j-th ancestor of v (root's ancestors = root)
-    vector<int> depth, tin, tout;
+// --- your solution already has these (don't copy twice) ---
+int n;
+vector<vector<int>> adj;
 
-    // Tree with n nodes (0-indexed). LOG = enough bits to cover depth < n.
-    LCA(int n) : n(n), LOG(max(1, 32 - __builtin_clz(max(n, 2)))), adj(n) {}
+// ======================= COPY FROM HERE =======================
+const int LCA_LOG = 20;                 // 2^20 > 10^6, enough for any tree size
+vector<array<int, LCA_LOG>> up;         // up[v][j] = ancestor 2^j steps above v
+vector<int> lcaDepth;               // (the root is its own parent, so jumps "stick" at the root)
 
-    // Add an undirected edge u - v.
-    void add_edge(int u, int v) { adj[u].push_back(v); adj[v].push_back(u); }
+void lcaDfs(int v, int p) {
+    up[v][0] = p;
+    for (int j = 1; j < LCA_LOG; j++)
+        up[v][j] = up[up[v][j - 1]][j - 1];   // 2^j up = 2^(j-1) up, twice
+    for (int u : adj[v]) {
+        if (u == p) continue;
+        lcaDepth[u] = lcaDepth[v] + 1;
+        lcaDfs(u, v);
+    }
+}
 
-    // Iterative DFS for depth/tin/tout/parent, then fill the lifting table. O(n log n)
-    void build(int root = 0) {
-        up.assign(LOG, vector<int>(n, root));
-        depth.assign(n, 0); tin.assign(n, 0); tout.assign(n, 0);
-        vector<int> st = {root}, it(n, 0);
-        int timer = 0;
-        tin[root] = timer++;
-        while (!st.empty()) {
-            int v = st.back();
-            if (it[v] < (int)adj[v].size()) {
-                int u = adj[v][it[v]++];
-                if (u == up[0][v]) continue;
-                up[0][u] = v;
-                depth[u] = depth[v] + 1;
-                tin[u] = timer++;
-                st.push_back(u);
-            } else {
-                tout[v] = timer;
-                st.pop_back();
-            }
+void lcaBuild(int root) {
+    up.assign(adj.size(), {});
+    lcaDepth.assign(adj.size(), 0);
+    lcaDfs(root, root);
+}
+
+int kthAncestor(int v, int k) {
+    if (k > lcaDepth[v]) return -1;
+    for (int j = 0; j < LCA_LOG; j++)
+        if (k >> j & 1) v = up[v][j];          // k = sum of powers of two
+    return v;
+}
+
+int lca(int u, int v) {
+    if (lcaDepth[u] < lcaDepth[v]) swap(u, v);
+    u = kthAncestor(u, lcaDepth[u] - lcaDepth[v]);   // step 1: same depth
+    if (u == v) return u;
+    for (int j = LCA_LOG - 1; j >= 0; j--)               // step 2: climb together,
+        if (up[u][j] != up[v][j]) {                  // biggest jumps first,
+            u = up[u][j];                            // as long as they stay
+            v = up[v][j];                            // DIFFERENT
         }
-        for (int j = 1; j < LOG; j++)
-            for (int v = 0; v < n; v++)
-                up[j][v] = up[j - 1][up[j - 1][v]];
-    }
+    return up[u][0];                                 // now they are siblings
+}
 
-    // True if u is an ancestor of v (or u == v). O(1)
-    bool is_ancestor(int u, int v) { return tin[u] <= tin[v] && tout[v] <= tout[u]; }
-
-    // Lowest common ancestor of u and v. O(log n)
-    // Lift u while its ancestor still does NOT cover v; the answer is then the parent.
-    int lca(int u, int v) {
-        if (is_ancestor(u, v)) return u;
-        if (is_ancestor(v, u)) return v;
-        for (int j = LOG - 1; j >= 0; j--)
-            if (!is_ancestor(up[j][u], v)) u = up[j][u];
-        return up[0][u];
-    }
-
-    // The k-th ancestor of v (k = 1 is the parent). Returns root if k > depth. O(log n)
-    int kth_ancestor(int v, int k) {
-        for (int j = 0; j < LOG; j++)
-            if (k >> j & 1) v = up[j][v];
-        return v;
-    }
-
-    // Number of edges on the path u - v. O(log n)
-    int dist(int u, int v) { return depth[u] + depth[v] - 2 * depth[lca(u, v)]; }
-};
+int lcaDist(int u, int v) {
+    return lcaDepth[u] + lcaDepth[v] - 2 * lcaDepth[lca(u, v)];
+}
+// ======================= COPY UNTIL HERE ======================
 
 #ifdef LOCAL
 int main() {
-    LCA t(6);
-    t.add_edge(0, 1); t.add_edge(0, 2); t.add_edge(1, 3);
-    t.add_edge(1, 4); t.add_edge(4, 5);
-    t.build(0);
-    cout << t.lca(3, 5) << "\n";   // 1
-    cout << t.lca(2, 5) << "\n";   // 0
-    cout << t.dist(3, 5) << "\n";  // 3
+    //  The tree used in this example (root 0):
+    //    0 ── 1 ── 3
+    //    │    └─── 4 ── 5
+    //    └── 2
+    n = 6;
+    adj.assign(n, {});
+    int edges[5][2] = {{0, 1}, {0, 2}, {1, 3}, {1, 4}, {4, 5}};
+    for (auto& e : edges) { adj[e[0]].push_back(e[1]); adj[e[1]].push_back(e[0]); }
+
+    lcaBuild(0);
+    cout << lca(3, 5) << "\n";          // 1
+    cout << lca(2, 5) << "\n";          // 0
+    cout << lcaDist(3, 5) << "\n";      // 3   (3-1-4-5)
+    cout << kthAncestor(5, 2) << "\n";  // 1
+    cout << kthAncestor(5, 9) << "\n";  // -1
 }
 #endif

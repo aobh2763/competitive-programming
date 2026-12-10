@@ -1,0 +1,36 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[g/.style={draw=grayD, line width=0.6pt}]
+\node[head] at (-0.4,6.0) {Prefix sums: any range or rectangle sum in O(1)};
+% 1D
+\node[font=\small\bfseries, anchor=west] at (-0.4,5.2) {1D: \;sum of \texttt{a[l..r]} $=$ \texttt{P[r+1]} $-$ \texttt{P[l]}};
+\foreach \v [count=\i from 0] in {3,1,4,1,5,9,2,6} {
+  \node[cell, minimum width=8mm, minimum height=7mm] at (\i*0.85,4.3) {\v};
+}
+\foreach \i in {2,3,4} \node[cell, col=green, minimum width=8mm, minimum height=7mm] at (\i*0.85,4.3) {\pgfmathparse{{3,1,4,1,5}[\i]}\pgfmathprintnumber{\pgfmathresult}};
+\node[lbl, anchor=west] at (7.2,4.3) {\texttt{a[2..4]} $= 10 = $ \texttt{P[5]} $-$ \texttt{P[2]} $= 14 - 4$};
+% 2D
+\node[font=\small\bfseries, anchor=west] at (-0.4,3.2) {2D: \;rectangle $=$ \textcolor{blueD}{big} $-$ \textcolor{orangeD}{top} $-$ \textcolor{purpleD}{left} $+$ \textcolor{redD}{corner}};
+\begin{scope}[shift={(0,-0.6)}]
+\fill[blueF] (0,0) rectangle (3.6,3.0);
+\fill[orangeF] (0,1.8) rectangle (3.6,3.0);
+\fill[purpleF] (0,0) rectangle (1.2,3.0);
+\fill[redF] (0,1.8) rectangle (1.2,3.0);
+\fill[greenF] (1.2,0) rectangle (3.6,1.8);
+\foreach \x in {0,0.6,...,4.8} \draw[g] (\x,-0.6) -- (\x,3.0);
+\foreach \y in {-0.6,0,...,3.0} \draw[g] (0,\y) -- (4.8,\y);
+\draw[greenD, line width=2pt] (1.2,0) rectangle (3.6,1.8);
+\node[font=\scriptsize\bfseries, text=greenD] at (2.4,0.9) {wanted};
+\end{scope}
+\node[note, anchor=west] at (5.6,1.0) {
+  \texttt{P[i][j]} = sum of everything above-left of $(i, j)$.\\[4pt]
+  \texttt{rectSum(P, r1, c1, r2, c2)} =\\
+  \quad \textcolor{blueD}{\texttt{P[r2+1][c2+1]}} $-$ \textcolor{orangeD}{\texttt{P[r1][c2+1]}}\\
+  \quad $-$ \textcolor{purpleD}{\texttt{P[r2+1][c1]}} $+$ \textcolor{redD}{\texttt{P[r1][c1]}}\\[4pt]
+  \textcolor{muted}{The corner was subtracted twice, so add it back once.}\\[6pt]
+  \textbf{Difference array} = the reverse: \texttt{+v} at one corner,\\
+  \texttt{-v} at two, \texttt{+v} at the last; one prefix sum at the\\
+  end spreads \texttt{v} over the whole rectangle.};
+\end{tikzpicture}
+\end{document}

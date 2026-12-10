@@ -1,0 +1,24 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[bal/.style={circle, line width=1.1pt, minimum size=10mm, inner sep=0pt, font=\bfseries}]
+\def\w{1.5}
+\node[head] at (-0.6,1.7) {\texttt{burstBalloons([3, 1, 5, 8])}: think about the \textbf{last} balloon to burst};
+\foreach \p/\v/\c in {0/1/gray,1/3/blue,2/1/blue,3/5/blue,4/8/blue,5/1/gray}
+  \node[bal, col=\c] (b\p) at (\p*\w,0) {\v};
+\node[lbl] at (0,-0.8) {padding};
+\node[lbl] at (5*\w,-0.8) {padding};
+\foreach \p in {0,...,5} \node[lbl, font=\scriptsize] at (\p*\w,0.75) {\p};
+
+\node[bal, col=orange, line width=2.2pt] at (b4) {8};
+\draw[decorate, decoration={brace, amplitude=6pt, mirror}, line width=1.1pt, blueD]
+  ({1*\w-0.4},-1.25) -- ({3*\w+0.4},-1.25) node[midway, below=8pt, font=\footnotesize, text=blueD] {\texttt{dp[0][4]}: burst these first};
+
+\node[note, anchor=north west] at (-0.6,-2.3) {
+  If $k = 4$ (value 8) is the \textbf{last} balloon burst between $i = 0$ and $j = 5$, then everything else between them is
+  already gone,\\ so its neighbours at that moment are exactly $i$ and $j$: it pays $b[0] \cdot b[4] \cdot b[5] = 1 \cdot 8 \cdot 1$.\\[4pt]
+  The two sides $(0, 4)$ and $(4, 5)$ never interact, so they are independent smaller problems:\\[3pt]
+  \qquad $\texttt{dp[i][j]} = \max_k \big(\texttt{dp[i][k]} + \texttt{dp[k][j]} + b[i]\cdot b[k]\cdot b[j]\big)$\\[4pt]
+  \textcolor{muted}{Choosing the \textbf{first} balloon instead does not work: after it bursts, its neighbours change and the sides interact.}};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,22 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[tl/.style={font=\scriptsize, text=ink, align=center, inner sep=1pt}]
+\node[head] at (-0.8,2.6) {Bridges: DFS gives each node \texttt{tin} (visit time) and \texttt{low} (highest it can climb back)};
+\node[vtx] (0) at (0,1.2) {0};
+\node[vtx] (1) at (0,-1.2) {1};
+\node[vtx, col=orange] (2) at (2,0) {2};
+\node[vtx, col=orange] (3) at (4.6,0) {3};
+\node[vtx] (4) at (6.6,1.2) {4};
+\node[vtx] (5) at (6.6,-1.2) {5};
+\draw[tedge] (0) -- (1); \draw[tedge] (1) -- (2); \draw[tedge] (2) -- (0);
+\draw[tedge] (3) -- (4); \draw[tedge] (4) -- (5); \draw[tedge] (5) -- (3);
+\draw[line width=2.6pt, redD] (2) -- node[above, font=\footnotesize\bfseries, text=redD] {bridge} (3);
+\foreach \v/\t/\l/\an/\la in {0/0/0/west/east, 1/1/0/west/east, 2/2/0/north/south, 3/3/3/north/south, 4/4/3/east/west, 5/5/3/east/west}
+  \node[tl, anchor=\la] at (\v.\an) {tin \t\\ low \l};
+\node[note, anchor=north west] at (-0.8,-2.2) {
+  Edge $2 - 3$: \texttt{low[3] = 3 > tin[2] = 2}. Nothing below 3 can climb back to 2 or higher, so removing the edge cuts it off: \textcolor{redD}{\textbf{bridge}}.\\
+  Nodes \textcolor{orangeD}{\textbf{2 and 3}} are \textbf{articulation points}: \texttt{low[child] >= tin[node]} (removing the node cuts the child's subtree off).\\
+  Inside a triangle every edge is on a cycle, so \texttt{low} reaches above and nothing is cut.};
+\end{tikzpicture}
+\end{document}

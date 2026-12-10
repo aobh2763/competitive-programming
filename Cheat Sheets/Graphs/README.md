@@ -1,43 +1,61 @@
 # Graph Algorithms Cheat Sheet
 
-Each `.cpp` file has a matching `.md` with the "when and why".
+Every topic has a **code file** (`code/*.cpp`, functions you paste into your solution) and a **note**
+(`notes/*.md`, when to use it, how it works with pictures, how to call it, tricks, pitfalls, practice problems).
+
+## How the code files work
+
+1. Each file is either one `COPY FROM HERE` / `COPY UNTIL HERE` block, or several **independent blocks**
+   between `// ===== name =====` lines. Copy only what you need.
+2. Plain functions and global vectors, no classes. Names are prefixed by topic
+   (`dijkstra`, `fwRun`, `sccRun`, `brAddEdge`...) so blocks never clash with each other or with the Trees / DP files.
+3. A section *"your solution already has these (don't copy twice)"* lists the shared globals:
+   - `int n; vector<vector<int>> adj;` for unweighted graphs,
+   - `vector<vector<pair<int, ll>>> wadj;` for weighted graphs (Dijkstra),
+   - `const ll INF = LLONG_MAX / 4;` and `struct Edge { int u, v; ll w; };` (edge lists).
+4. Nodes are **0-based**. Input is usually 1-based: subtract 1 when reading.
+5. Every DFS is written with an explicit stack, so a path of 2·10^5 nodes does not crash.
+6. Each file has an example `main` inside `#ifdef LOCAL` (compile with `-DLOCAL` to run it).
 
 ## Which algorithm do I need?
 
-| Problem looks like...                                          | Use                          | File |
-|----------------------------------------------------------------|------------------------------|------|
-| Shortest path, **unweighted** / grid / min number of moves     | BFS                          | `graph_traversal` |
-| Shortest path, weights are only **0 or 1**                     | 0-1 BFS                      | `dijkstra` |
-| Shortest path, **non-negative** weights                        | Dijkstra                     | `dijkstra` |
-| Shortest path with **negative** edges / detect negative cycle  | Bellman-Ford                 | `bellman_ford` |
-| Shortest paths between **all pairs**, n <= ~500                | Floyd-Warshall               | `floyd_warshall` |
-| Connected components, 2-colouring, "is it bipartite?"          | BFS / DFS                    | `graph_traversal` |
-| Order tasks with dependencies, detect cycle in directed graph  | Topological sort             | `toposort` |
-| Mutually reachable groups in a **directed** graph              | SCC (Tarjan)                 | `scc` |
-| Critical roads / critical vertices in an **undirected** graph  | Bridges & articulation points| `bridges` |
-| Cheapest way to connect everything                             | MST (Kruskal)                | `mst` |
+![Which graph algorithm?](notes/images/graphs_chooser.png)
 
-## Shortest path decision flow
+| Topic | Note | Code | Time |
+|---|---|---|---|
+| BFS, path, components, bipartite, grid | [graph_traversal.md](notes/graph_traversal.md) | [graph_traversal.cpp](code/graph_traversal.cpp) | O(n + m) |
+| Dijkstra, 0-1 BFS | [dijkstra.md](notes/dijkstra.md) | [dijkstra.cpp](code/dijkstra.cpp) | O((n + m) log n) |
+| Bellman-Ford (negative weights) | [bellman_ford.md](notes/bellman_ford.md) | [bellman_ford.cpp](code/bellman_ford.cpp) | O(n · m) |
+| Floyd-Warshall (all pairs) | [floyd_warshall.md](notes/floyd_warshall.md) | [floyd_warshall.cpp](code/floyd_warshall.cpp) | O(n³) |
+| Topological sort, DAG DP | [toposort.md](notes/toposort.md) | [toposort.cpp](code/toposort.cpp) | O(n + m) |
+| Strongly connected components, 2-SAT | [scc.md](notes/scc.md) | [scc.cpp](code/scc.cpp) | O(n + m) |
+| Bridges, articulation points | [bridges.md](notes/bridges.md) | [bridges.cpp](code/bridges.cpp) | O(n + m) |
+| Minimum spanning tree (Kruskal) | [mst.md](notes/mst.md) | [mst.cpp](code/mst.cpp) | O(m log m) |
 
-1. Unweighted (or all weights equal)? **BFS**.
-2. Weights only 0 and 1? **0-1 BFS**.
-3. Any negative weight? **Bellman-Ford** (or Floyd if n is tiny and you need all pairs).
-4. Otherwise **Dijkstra**.
+Trees are graphs too: for LCA, Euler tours, subtree queries and DSU see the [Trees section](../Trees/README.md).
+
+The pictures are drawn with LaTeX (TikZ). Their sources are in `notes/images/src/`; after editing
+one, run `./build.sh` there (or `./build.sh 'scc_*'`) to regenerate the PNGs. Needs `tectonic` and `pdftocairo`.
+
+## Learning order
+
+1. `graph_traversal` (BFS, components) — most graph problems start here.
+2. `dijkstra`, then `toposort` and `mst`.
+3. `scc`, `bridges`, `floyd_warshall`, `bellman_ford` when a problem needs them.
 
 ## Graph size guide
 
-| Constraint            | Typical choice                       |
-|-----------------------|--------------------------------------|
-| n, m <= 2e5 - 1e6     | BFS, DFS, Dijkstra, SCC, toposort    |
-| n <= 5,000            | O(n^2) algorithms OK                 |
-| n <= 400 - 500       | Floyd-Warshall O(n^3)                |
-| n * m <= ~1e7         | Bellman-Ford OK                      |
+| Limits | What fits |
+|---|---|
+| n, m ≤ 2·10^5 – 10^6 | BFS, DFS, Dijkstra, toposort, SCC, bridges, Kruskal |
+| n ≤ 5000 | O(n²): BFS from every node, Prim on a dense graph |
+| n ≤ 400 – 500 | Floyd-Warshall O(n³) |
+| n · m ≤ 10^7 – 10^8 | Bellman-Ford |
 
 ## Pitfalls that apply to everything here
 
-- **Directed vs undirected:** `add_edge` defaults to undirected in most files. Pass `directed = true` when the problem says "from a to b".
-- **INF overflow:** `INF` is `LLONG_MAX / 4`, so `INF + w` stays safe. Do not use `INT_MAX` with `long long` distances.
-- **Indexing:** all structures are 0-indexed. Convert 1-indexed input.
-- **Multi-edges and self-loops:** the files handle them, but make sure your problem's definition matches (e.g. do parallel edges make something "not a bridge"?).
-- **Recursion depth:** every DFS here is iterative, since a path graph with 2e5 nodes overflows a recursive DFS on many judges.
-- **Multiple test cases:** build a fresh struct per test or clear everything.
+- **Directed vs undirected:** for an undirected edge, push it in **both** adjacency lists.
+- **Overflow:** distances can reach 10^14. Use `ll` and `INF = LLONG_MAX / 4` (so `INF + w` is still safe); never `INT_MAX`.
+- **1-based input:** subtract 1 when reading, add 1 when printing.
+- **Multiple test cases:** `adj.assign(n, {})` (and the other `...Init` calls) at the start of every test.
+- **Multi-edges and self-loops:** the code handles them; make sure the problem's definition matches (e.g. two parallel edges are not bridges).

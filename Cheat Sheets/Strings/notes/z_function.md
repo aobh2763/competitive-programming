@@ -1,36 +1,69 @@
 # Z-Function
 
-**File:** `z_function.cpp`
+**Code:** [`z_function.cpp`](../code/z_function.cpp)
 
-## What it does
-`z[i]` is the length of the longest common prefix of `s` and the suffix starting at `i` (with `z[0] = n` by convention). It gives pattern search, periods and prefix-matching information in O(n).
+> **In one sentence:** `z[i]` = how many characters the suffix starting at `i` shares with the beginning of the string; computed in O(n).
 
-Functions: `z_function`, `z_search`, `smallest_period_z`, `sum_of_z`.
+---
 
-## Use it when
-- Pattern matching (same job as KMP), when you find Z easier to think about.
-- "For every suffix, how much of the beginning of `s` does it match?"
-- Counting or checking prefix-related structure: periods, "prefix equals suffix" checks.
+## 1. When do I reach for it?
 
-## The idea
-Keep the rightmost window `[l, r)` that matched the prefix of `s`. For a new position `i` inside it, the mirror position `i - l` already tells you a lower bound for `z[i]`, so you only compare characters beyond `r`. Each character is compared a bounded number of times, so O(n).
+- Pattern search, like KMP: z-function of `p + '#' + t`.
+- *"For every position, how long a prefix of s starts here?"*
+- Checking candidate periods or prefix–suffix pairs: `i + z[i] == n` means the suffix at `i` **is** a prefix (a border of length `n − i`).
+- Placing given copies of a pattern and checking they agree where they overlap (535D).
 
-## Z vs prefix function
-They contain the same information and convert into each other in O(n).
-| Prefix function (`pi`)                | Z-function                               |
-|---------------------------------------|------------------------------------------|
-| Longest border of each **prefix**     | Prefix-match length of each **suffix**   |
-| Natural for automata, periods         | Natural for "compare suffixes to the start" |
+---
 
-## Quick formulas
-- `s` has period `p` (with `p < n`) iff `p + z[p] == n`.
-- Pattern `p` occurs at position `i` in `t` iff `z[|p| + 1 + i] >= |p|` in the Z-array of `p + sep + t`.
-- Number of distinct characters in a prefix-related sum: `sum_of_z` counts pairs (suffix, matching prefix length).
+## 2. The idea (in pictures)
 
-## Complexity
-O(n) time and memory.
+![Z-function](images/z_box.png)
 
-## Pitfalls
-- `z[0]` is `n` here (some texts define it as 0). Ignore it when you do not need it.
-- The separator must not occur in either string.
-- Do not confuse "period" (`p + z[p] == n`) with "the string is `n/p` repetitions of a block". That also needs `n % p == 0`.
+Keep the matched window `[l, r)` that reaches furthest right. A position inside it is a copy of a
+position near the start, so its answer is known up to `r` for free; only characters beyond `r`
+are compared, and each comparison pushes `r` further. Total O(n).
+
+---
+
+## 3. How to use it
+
+| Call | Meaning | Time |
+|---|---|---|
+| `zFunction(s)` | the `z` array, `z[0] = n` | O(n) |
+| `zSearch(t, p)` | every start index of `p` in `t` | O(n + m) |
+
+```cpp
+int main() {
+    string s; cin >> s;
+    int N = s.size();
+    vector<int> z = zFunction(s);
+    for (int i = 1; i < N; i++)
+        if (i + z[i] == N) cout << "border of length " << N - i << "\n";
+}
+```
+
+---
+
+## 4. Tricks
+
+- **Smallest period:** the smallest `p ≥ 1` with `p + z[p] == n` (or `n`).
+- **Is `s[i..]` starting with `s[0..L)`?** Just `z[i] >= L`, O(1) per question.
+- **Longest palindromic prefix** (1326D): z-function of `s + '#' + reverse(s)`; a position where the match runs to the end gives a palindromic prefix.
+- **Compare a string with another one's prefixes:** z-function of `a + '#' + b`.
+
+---
+
+## 5. Pitfalls
+
+- By convention here `z[0] = n`; some code sets it to 0. Don't use `z[0]` in period loops.
+- The separator must not appear in either string.
+
+---
+
+## 6. Practice (Codeforces, easiest first)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [1326D2 Prefix-Suffix Palindrome (Hard)](https://codeforces.com/problemset/problem/1326/D2) | 1800 | longest palindromic prefix via `s#rev(s)` |
+| [535D Tavas and Malekas](https://codeforces.com/problemset/problem/535/D) | 1900 | overlapping copies agree iff `z[shift]` is long enough |
+| [1200E Compress Words](https://codeforces.com/problemset/problem/1200/E) | 2000 | overlap of a word with the end of the answer |

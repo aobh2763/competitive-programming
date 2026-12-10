@@ -1,32 +1,64 @@
 # Contest Template
 
-**File:** `template.cpp`
+**Code:** [`template.cpp`](../code/template.cpp)
 
-## What it does
-A ready-to-copy starting point: common typedefs (`ll`, `vi`, `pii`...), short macros (`all`, `sz`, `rep`), constants, `chmin`/`chmax`, and a **debug printer** that exists only when compiled with `-DLOCAL`.
+> **In one sentence:** the file you copy at the start of every problem: fast `cin`/`cout`, short type names, a `solve()` for multi-test input, and a `dbg(...)` printer that only exists on your machine.
 
-## Why each part is there
-| Part                                 | Reason                                                         |
-|--------------------------------------|----------------------------------------------------------------|
-| `sync_with_stdio(false)`, `cin.tie`  | Makes `cin`/`cout` about as fast as `scanf`/`printf`           |
-| `solve()` + `while (T--)`            | Multi-test problems become one-line changes; `return` works as "next test" |
-| `dbg(x, v)`                          | Prints names and values to **stderr**, so stdout stays clean   |
-| `#ifdef LOCAL`                       | Debug code vanishes on the judge, no need to delete it         |
-| `chmin` / `chmax`                    | Turns `if (b < a) a = b;` into one call (DP transitions)       |
-| Timer at the end                     | Shows how close you are to the time limit locally              |
+---
 
-## Using the debug printer
+## 1. When do I reach for it?
+
+Every problem. Paste it, write `solve()`, uncomment `cin >> T` if the input has test cases.
+
+---
+
+## 2. What each part is for
+
+| Part | Why |
+|---|---|
+| `ios::sync_with_stdio(false); cin.tie(nullptr);` | makes `cin`/`cout` as fast as `scanf`/`printf` |
+| `solve()` + `while (T--)` | multi-test problems are a one-line change; `return;` = "next test" |
+| `ll`, `vi`, `pii`, `all(x)`, `sz(x)` | less typing: `sort(all(a))` |
+| `chmin(a, b)` / `chmax(a, b)` | `a = min(a, b)` that also tells you if it changed (DP) |
+| `dbg(x, v)` | prints `[x, v]: 5 {1, 2, 3}` to **stderr**, only with `-DLOCAL` |
+| timer at the end | how close you are to the time limit, locally |
+
+---
+
+## 3. How to use it
+
+```cpp
+void solve() {
+    int n; cin >> n;
+    vi a(n);
+    for (int& x : a) cin >> x;
+    dbg(n, a);                 // [n, a]: 3 {1, -2, 10}   (only on your machine)
+    cout << accumulate(all(a), 0LL) << '\n';
+}
 ```
-dbg(n, a);          // [n, a]: 3 {1, -2, 10}
-dbg(v, mp);         // works for vector, set, map, pair, nested containers
-```
-Compile locally with `-DLOCAL`. In CPH, add `-DLOCAL` to the compile arguments (see `workflow.md`).
 
-## Pitfalls
-- After `sync_with_stdio(false)` **do not mix** `cin/cout` with `scanf/printf`.
-- `rep(i, a, b)` is half-open `[a, b)`. `per(i, a, b)` counts down from `b - 1` to `a`.
-- `#define` macros with arguments are textual. Don't pass expressions with side effects (`sz(v++)`).
-- `dbg` needs C++17 (it uses `enable_if` and `declval`) and does nothing without `LOCAL`.
-- Printing very large containers with `dbg` inside loops makes the local run slow.
-- Don't use `endl` in big outputs, it flushes every time. Use `'\n'`.
-- Defining `#define int long long` hides overflow bugs but breaks `vector<int>` sizes and can slow things down. This template avoids it on purpose.
+Compile locally with the debug flags (see [workflow](workflow.md)):
+
+```bash
+g++ -std=c++17 -O2 -Wall -Wextra -DLOCAL sol.cpp -o sol
+```
+
+`dbg` works on numbers, strings, pairs, and any container of them (`vector<pair<int, set<int>>>`…).
+
+---
+
+## 4. Tricks
+
+- Put your most-used snippets (MOD, `power`, `dsuFind`) **below** the template, not inside `solve()`.
+- Global arrays are zero-initialised; local ones are not.
+- Multi-test: **reset** global vectors at the start of `solve()` (`adj.assign(n, {})`).
+
+---
+
+## 5. Pitfalls
+
+- After `sync_with_stdio(false)` don't mix `cin/cout` with `scanf/printf`.
+- `rep(i, a, b)` is `[a, b)`; `per(i, a, b)` goes from `b − 1` down to `a`.
+- Macros are text substitution: `sz(v++)` evaluates `v++` twice.
+- `endl` flushes every time; use `'\n'`.
+- `#define int long long` hides overflow bugs but slows things down and breaks `int main`. This template avoids it on purpose.

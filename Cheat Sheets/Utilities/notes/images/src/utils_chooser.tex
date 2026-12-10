@@ -1,0 +1,29 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[
+  need/.style={font=\small, anchor=west, text=ink},
+  ans/.style={rectangle, rounded corners=4pt, line width=1pt, minimum height=7.5mm, inner xsep=6pt, font=\small\ttfamily\bfseries, anchor=west},
+]
+\node[head, font=\large\bfseries] at (0,1.0) {Which utility?};
+\node[lbl, anchor=west] at (0,0.4) {I need to\dots};
+\node[lbl, anchor=west] at (10.6,0.4) {use};
+\foreach \need/\ans/\file/\c [count=\k] in {
+  {start a new problem}/{template.cpp}/template/gray,
+  {“smallest x that works”, minimise a valley function}/{firstTrue, ternaryMinInt}/binary\_search/blue,
+  {range sums, rectangle sums, add to many ranges}/{prefixSums, diffAdd}/array\_utils/green,
+  {next bigger element, window max, LIS, inversions}/{nextGreater, slidingMax}/array\_utils/green,
+  {big values $\to$ small indices}/{compress}/array\_utils/green,
+  {loop over subsets, sums over submasks, max XOR}/{sosSubsets, xbInsert}/bit\_tricks/orange,
+  {k-th smallest / rank in a changing set}/{ordered\_set}/pbds/purple,
+  {split / trim lines, bases, run-length}/{split, toBase}/string\_utils/purple,
+  {read $10^6$+ numbers fast}/{readInt, writeInt}/fast\_io/red,
+  {find the bug: random tests vs a brute force}/{stress.sh}/stress/red}
+{
+  \node[need] at (0,-\k*0.72) {\need};
+  \node[ans, col=\c] at (10.6,-\k*0.72) {\ans};
+  \node[lbl, anchor=west] at (15.2,-\k*0.72) {\file};
+  \draw[grayD, densely dotted, line width=1pt] (9.9,-\k*0.72) -- (10.5,-\k*0.72);
+}
+\end{tikzpicture}
+\end{document}

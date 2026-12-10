@@ -1,0 +1,41 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\node[head] at (-3.6,1.5) {One DFS from the root gives \texttt{tin} / \texttt{tout}: every subtree becomes one range};
+
+\node[vtx] (t0) at (0,0) {0};
+\node[vtx] (t1) at (-1.6,-1.5) {1};
+\node[vtx] (t2) at (1.6,-1.5) {2};
+\node[vtx] (t3) at (-2.6,-3.0) {3};
+\node[vtx] (t4) at (-0.6,-3.0) {4};
+\node[vtx] (t5) at (-0.6,-4.5) {5};
+\foreach \a/\b in {t0/t1,t0/t2,t1/t3,t1/t4,t4/t5} \draw[tedge] (\a) -- (\b);
+
+\begin{scope}[on background layer]
+  \node[fit=(t1)(t3)(t4)(t5), rounded corners=14pt, fill=greenF, draw=greenD, line width=1pt, inner sep=7pt] {};
+  \node[fit=(t4)(t5), rounded corners=12pt, fill=orangeF, draw=orangeD, line width=1pt, inner sep=4pt] {};
+\end{scope}
+
+\foreach \v/\a/\b/\pos/\an in {0/0/5/east/west, 1/1/4/west/east, 2/5/5/east/west, 3/2/2/west/east, 4/3/4/east/west, 5/4/4/east/west}
+  \node[font=\footnotesize\ttfamily, text=muted, anchor=\an, inner xsep=7pt] at (t\v.\pos) {[\a, \b]};
+\node[lbl, anchor=west] at (-3.6,-5.5) {next to each node: \texttt{[tin, tout]}};
+
+% the order array
+\begin{scope}[xshift=5.6cm, yshift=-2.2cm]
+\def\w{1.05}
+\node[note, font=\small\bfseries] at (-0.5,1.35) {\texttt{order} = nodes in the order the DFS visits them};
+\foreach \p/\v in {0/0,1/1,2/3,3/4,4/5,5/2} {
+  \node[cell, minimum width=9mm] (o\p) at (\p*\w,0) {\textbf{\v}};
+  \node[lbl] at (\p*\w,0.7) {\p};
+}
+\node[lbl, anchor=east] at (-0.5,0.7) {position};
+\foreach \p/\v in {1/1,2/3} \node[cell, col=green, minimum width=9mm] at (\p*\w,0) {\textbf{\v}};
+\foreach \p/\v in {3/4,4/5} \node[cell, col=orange, minimum width=9mm] at (\p*\w,0) {\textbf{\v}};
+\draw[decorate, decoration={brace, amplitude=6pt, mirror}, line width=1.1pt, greenD]
+  ({1*\w-0.45},-1.35) -- ({4*\w+0.45},-1.35) node[midway, below=8pt, font=\footnotesize, text=greenD] {subtree of 1 = positions \texttt{tin[1]..tout[1]} = 1..4};
+\draw[decorate, decoration={brace, amplitude=5pt, mirror}, line width=1.1pt, orangeD]
+  ({3*\w-0.45},-0.6) -- ({4*\w+0.45},-0.6) node[midway, below=6pt, font=\footnotesize, text=orangeD] {subtree of 4 = 3..4};
+\end{scope}
+\end{tikzpicture}
+\end{document}

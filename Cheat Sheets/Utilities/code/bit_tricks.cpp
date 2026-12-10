@@ -1,102 +1,86 @@
-// Bit manipulation helpers + two classic bit techniques:
-//  - submask / k-bit-combination enumeration
-//  - SOS DP (sum over subsets) in O(n 2^n)
-//  - XOR basis (linear basis over GF(2)): max xor, "can I build x?"
-// 0-indexed bits. Use the ll versions (1LL << k) when masks can exceed 31 bits.
+// =====================================================================
+//  BIT TRICKS — bitmasks, subsets, SOS DP, XOR basis
+//  Each block between two "=====" lines is INDEPENDENT: copy only the one you need.
+//
+//  BUILT-INS (no copying needed; the ll versions end in ll)
+//    __builtin_popcountll(x)      // number of 1 bits
+//    __builtin_ctzll(x)           // index of the lowest 1 bit   (x != 0)
+//    63 - __builtin_clzll(x)      // index of the highest 1 bit  (x != 0) = floor(log2 x)
+//    x & -x                       // the lowest 1 bit as a value: 12 (1100) -> 4 (0100)
+//    x & (x - 1)                  // x without its lowest 1 bit; == 0  <=>  x is a power of 2
+//    (x >> i) & 1                 // bit i;   x | (1 << i) set it;   x & ~(1 << i) clear it
+//    1LL << 40                    // NOT 1 << 40 (int overflow)
+//
+//  LOOPS
+//    for (int mask = 0; mask < (1 << n); mask++)                       // every subset of n items
+//    for (int sub = mask; sub > 0; sub = (sub - 1) & mask)             // every non-empty submask
+//                                                                      //   (all masks: O(3^n) total)
+//  HOW TO USE
+//    sosSubsets(f, bits);         // f[mask] = sum of f[sub] over all submasks sub of mask
+//    sosSupersets(f, bits);       // f[mask] = sum of f[sup] over all supermasks sup of mask
+//    xbInsert(x); xbCanMake(x); xbMax();   // XOR basis: what can XOR-ing some numbers give?
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
-using ull = unsigned long long;
 
-// Number of set bits.
-inline int popcount(ull x) { return __builtin_popcountll(x); }
-
-// Index of the lowest set bit (x != 0).
-inline int lowest_bit_index(ull x) { return __builtin_ctzll(x); }
-
-// Index of the highest set bit = floor(log2(x)) (x != 0).
-inline int highest_bit_index(ull x) { return 63 - __builtin_clzll(x); }
-
-// Lowest set bit as a value: 12 (1100) -> 4 (0100).
-inline ull lowbit(ull x) { return x & (~x + 1); }
-
-// True if x is a power of two (x > 0).
-inline bool is_pow2(ull x) { return x && !(x & (x - 1)); }
-
-// Smallest power of two >= x (x >= 1).
-inline ull next_pow2(ull x) { return x <= 1 ? 1 : 1ULL << (64 - __builtin_clzll(x - 1)); }
-
-// Gray code of i: consecutive values differ in exactly one bit.
-inline ull gray(ull i) { return i ^ (i >> 1); }
-
-// Call f(sub) for every non-empty submask of mask, in decreasing order. O(2^popcount(mask))
-// Iterating all masks and all their submasks costs O(3^n) in total.
-template<class F>
-void for_each_submask(ull mask, F f) {
-    for (ull sub = mask; sub > 0; sub = (sub - 1) & mask) f(sub);
-}
-
-// Call f(m) for every n-bit mask with exactly k set bits (Gosper's hack). O(C(n, k))
-template<class F>
-void for_each_combination(int n, int k, F f) {
-    if (k == 0) { f(0ULL); return; }
-    ull m = (1ULL << k) - 1, limit = 1ULL << n;
-    while (m < limit) {
-        f(m);
-        ull c = m & -m, r = m + c;
-        m = (((r ^ m) >> 2) / c) | r;
-    }
-}
-
-// SOS DP (sum over subsets): after the call, f[mask] = sum of original f[sub] for all
-// submasks sub of mask. f has size 2^bits. O(bits * 2^bits)
-void sos_subset_sum(vector<ll>& f, int bits) {
+// ===== sosSubsets + sosSupersets =====
+// Add up over submasks one bit at a time: after bit b is processed, f[mask] holds the sum over
+// all sub that differ from mask only in bits <= b.                          O(bits * 2^bits)
+void sosSubsets(vector<ll>& f, int bits) {
     for (int b = 0; b < bits; b++)
         for (int mask = 0; mask < (1 << bits); mask++)
             if (mask >> b & 1) f[mask] += f[mask ^ (1 << b)];
 }
 
-// XOR basis: keeps a set of numbers whose XOR-span equals the span of everything inserted.
-struct XorBasis {
-    static const int B = 62;
-    ull b[B + 1] = {};      // b[i] has highest bit i (or 0 if unused)
-    int rank = 0;
+void sosSupersets(vector<ll>& f, int bits) {
+    for (int b = 0; b < bits; b++)
+        for (int mask = 0; mask < (1 << bits); mask++)
+            if (!(mask >> b & 1)) f[mask] += f[mask | (1 << b)];
+}
 
-    // Insert x. Returns true if it was independent (the span grew). O(B)
-    bool insert(ull x) {
-        for (int i = B; i >= 0 && x; i--) {
-            if (!(x >> i & 1)) continue;
-            if (!b[i]) { b[i] = x; rank++; return true; }
-            x ^= b[i];
-        }
-        return false;
-    }
+// ===== XOR basis =====
+// Keep at most one number per highest bit. Inserting x: cancel its high bits with the stored
+// numbers; if something is left, it is new ("independent").   Each call O(60)
+// xbRank = how many numbers are stored; the XOR of subsets reaches 2^xbRank values.
+ll xb[61];
+int xbRank = 0;
 
-    // Can x be written as an XOR of inserted numbers? O(B)
-    bool can_make(ull x) const {
-        for (int i = B; i >= 0 && x; i--)
-            if (x >> i & 1) { if (!b[i]) return false; x ^= b[i]; }
-        return true;
+bool xbInsert(ll x) {
+    for (int i = 60; i >= 0 && x; i--) {
+        if (!(x >> i & 1)) continue;
+        if (!xb[i]) { xb[i] = x; xbRank++; return true; }
+        x ^= xb[i];
     }
+    return false;                              // x was already reachable
+}
 
-    // Largest XOR obtainable from the inserted numbers. O(B)
-    ull max_xor() const {
-        ull r = 0;
-        for (int i = B; i >= 0; i--) if (!(r >> i & 1) && b[i]) r ^= b[i];
-        return r;
-    }
-};
+bool xbCanMake(ll x) {                         // is x the XOR of some inserted numbers?
+    for (int i = 60; i >= 0 && x; i--)
+        if (x >> i & 1) { if (!xb[i]) return false; x ^= xb[i]; }
+    return true;
+}
+
+ll xbMax() {                                   // largest XOR of some inserted numbers
+    ll r = 0;
+    for (int i = 60; i >= 0; i--) if ((r ^ xb[i]) > r) r ^= xb[i];
+    return r;
+}
+// =====
 
 #ifdef LOCAL
 int main() {
-    cout << popcount(255) << lowest_bit_index(8) << highest_bit_index(1000) << "\n";  // 839
-    cout << lowbit(12) << is_pow2(64) << next_pow2(17) << gray(3) << "\n";             // 4 1 32 2
-    int cnt = 0; for_each_submask(0b1011, [&](ull) { cnt++; }); cout << cnt << "\n";  // 7
-    cnt = 0; for_each_combination(5, 2, [&](ull) { cnt++; }); cout << cnt << "\n";     // 10
-    vector<ll> f = {1, 2, 3, 4};                    // bits = 2
-    sos_subset_sum(f, 2);
-    cout << f[3] << "\n";                                                              // 10
-    XorBasis xb; xb.insert(5); xb.insert(3); xb.insert(6);
-    cout << xb.rank << " " << xb.max_xor() << " " << xb.can_make(2) << "\n";           // 2 6 1
+    cout << __builtin_popcountll(255) << __builtin_ctzll(8) << 63 - __builtin_clzll(1000) << "\n";   // 839
+    int cnt = 0;
+    for (int sub = 0b1011; sub > 0; sub = (sub - 1) & 0b1011) cnt++;
+    cout << cnt << "\n";                                                // 7
+    vector<ll> f = {1, 2, 3, 4};                                        // bits = 2
+    sosSubsets(f, 2);
+    cout << f[3] << " ";                                                // 10
+    vector<ll> g = {1, 2, 3, 4};
+    sosSupersets(g, 2);
+    cout << g[0] << " " << g[1] << "\n";                                // 10 6
+    xbInsert(5); xbInsert(3); xbInsert(6);
+    cout << xbRank << " " << xbMax() << " " << xbCanMake(6) << xbCanMake(2) << "\n";   // 2 6 10  (span is {0, 3, 5, 6})
 }
 #endif

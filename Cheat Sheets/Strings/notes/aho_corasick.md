@@ -1,35 +1,88 @@
-# Aho-Corasick (Multi-Pattern Matching)
+# Aho–Corasick (many patterns at once)
 
-**File:** `aho_corasick.cpp`
+**Code:** [`aho_corasick.cpp`](../code/aho_corasick.cpp)
 
-## What it does
-Searches for **many patterns** in a text in one pass. It builds a trie of the patterns, adds **suffix links** (where to continue after a mismatch, like KMP's fallback), and completes the transitions so each text character costs O(1).
+> **In one sentence:** put all patterns in a trie and add "suffix links" so that reading the text one letter at a time always tells you the longest pattern-prefix you are currently in; every occurrence of every pattern is found in one pass.
 
-Functions: `add`, `build`, `count_occurrences` (per pattern), `contains_any`.
+---
 
-## Use it when
-- A dictionary of forbidden/target words and one text: count or detect all matches.
-- "Count strings of length `n` that avoid every pattern" (automaton DP: state = automaton node).
-- Filtering text for a list of banned words.
+## 1. When do I reach for it?
 
-## How it works
-- **Suffix link** of a node = the longest proper suffix of its string that is also a trie prefix.
-- **Full automaton:** if a node has no edge for `c`, use the transition of its suffix link. Then scanning needs no fallback loops.
-- **Counting:** every visit to a node is also a visit to all nodes on its suffix-link chain. So count visits per node, then add each node's count to its link in reverse BFS order, and read the count at each pattern's end node.
+- *"Count occurrences of each of these k patterns in the text"*, total length up to ~10⁶.
+- *"How many strings of length n contain none of these words?"*: DP over (position, automaton node).
+- *"Sum over all pairs of patterns of occurrences of p_i + p_j"* (1202E): counts of patterns ending / starting at each position.
 
-## Complexity
-| Step                 | Time                         |
-|----------------------|------------------------------|
-| Build                | O(total length * alphabet)   |
-| Scan a text          | O(text length)               |
-| Counting occurrences | O(nodes + text length)       |
+---
 
-## Automaton DP pattern
-`dp[i][v]` = number of strings of length `i` ending in automaton state `v` without hitting a forbidden node. Transition over each letter with `go[v][c]`, skipping nodes that are (or link to) a pattern end.
+## 2. The idea (in pictures)
 
-## Pitfalls
-- Call `build()` **after** adding all patterns and before scanning.
-- Equal patterns share a node, and both get the same count (fine).
-- Occurrence **counts** are easy, listing every **position** needs extra output-link traversal.
-- Alphabet is `a-z`. Memory is `26 ints` per node.
-- Overlapping matches are counted (`aa` appears 3 times in `aaaa`).
+![Aho-Corasick](images/aho_links.png)
+
+When the next letter has no trie edge, jump to the longest suffix that **is** in the trie and try
+again. `acBuild` precomputes this for every node and letter, so `acGo[v][c]` is always a single
+step. A node also "contains" everything along its suffix links (being at `she` means `he` just
+ended too).
+
+---
+
+## 3. How to use it
+
+| Call | Meaning | Time |
+|---|---|---|
+| `acInit()` | empty automaton (once per test case) | O(1) |
+| `acAdd(p)` | add a pattern, returns its id 0, 1, … | O(\|p\|) |
+| `acBuild()` | links + full transitions; after all `acAdd` | O(26 · total length) |
+| `acCount(text)` | `occ[id]` = occurrences of each pattern | O(\|text\| + nodes) |
+| `acContainsAny(text)` | some pattern occurs? | O(\|text\|) |
+| `acGo[v][c]`, `acHit[v]` | for your own DP: next node, "a pattern ends here" | O(1) |
+
+```cpp
+int main() {
+    int k; cin >> k;
+    acInit();
+    for (int i = 0; i < k; i++) { string p; cin >> p; acAdd(p); }
+    acBuild();
+    string t; cin >> t;
+    for (ll c : acCount(t)) cout << c << "\n";
+}
+```
+
+DP "strings of length n avoiding every pattern":
+
+```cpp
+vector<ll> dp(acGo.size(), 0); dp[0] = 1;
+for (int step = 0; step < n; step++) {
+    vector<ll> nd(acGo.size(), 0);
+    for (int v = 0; v < (int)acGo.size(); v++) if (dp[v])
+        for (int c = 0; c < 26; c++) { int u = acGo[v][c]; if (!acHit[u]) nd[u] = (nd[u] + dp[v]) % MOD; }
+    dp = nd;
+}
+```
+
+---
+
+## 4. Tricks
+
+- **Occurrences ending at each position of the text:** at text position `i` you are at node `v`; the number of patterns ending there is `endCount[v]` summed along suffix links (precompute in BFS order like `acHit`).
+- **n up to 10¹⁸ in the avoiding-DP:** the transition is a matrix over nodes → [matrix power](../../Number%20Theory/notes/matrix_expo.md) (696D).
+- **Patterns added online** (710F): rebuild groups of sizes 1, 2, 4, … (binary counter).
+
+---
+
+## 5. Pitfalls
+
+- Lowercase only. Other alphabets: change `26` and `ch - 'a'` everywhere.
+- Forgetting `acBuild()` → `acGo` still contains `-1`.
+- Duplicate patterns get different ids but the same end node: both get the same count (correct).
+- Memory: 26 ints per node. 10⁶ nodes ≈ 100 MB.
+
+---
+
+## 6. Practice (Codeforces, easiest first)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [1202E You Are Given Some Strings...](https://codeforces.com/problemset/problem/1202/E) | 2400 | pattern ends per position, forward and reversed |
+| [710F String Set Queries](https://codeforces.com/problemset/problem/710/F) | 2400 | add/remove patterns online, rebuild in groups |
+| [963D Frequency of String](https://codeforces.com/problemset/problem/963/D) | 2500 | all occurrence positions of each pattern |
+| [696D Legen...](https://codeforces.com/problemset/problem/696/D) | 2500 | automaton + matrix power |

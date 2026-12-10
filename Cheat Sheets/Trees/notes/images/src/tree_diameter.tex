@@ -1,0 +1,29 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\node[head] at (-3.4,1.5) {Diameter (longest path) with two BFS runs};
+
+\node[vtx] (t0) at (0,0) {0};
+\node[vtx] (t1) at (-1.6,-1.5) {1};
+\node[vtx, col=orange] (t2) at (1.6,-1.5) {2};
+\node[vtx] (t3) at (-2.6,-3.0) {3};
+\node[vtx] (t4) at (-0.6,-3.0) {4};
+\node[vtx, col=orange] (t5) at (-0.6,-4.5) {5};
+\draw[tedge] (t1) -- (t3);
+\foreach \a/\b in {t0/t1,t0/t2,t1/t4,t4/t5} \draw[line width=3pt, orangeD] (\a) -- (\b);
+
+% distance from 5
+\foreach \v/\d/\pos/\an in {5/0/east/west, 4/1/east/west, 1/2/west/east, 3/3/west/east, 0/3/east/west, 2/4/east/west}
+  \node[font=\footnotesize, text=purpleD, anchor=\an, inner xsep=7pt] at (t\v.\pos) {d=\d};
+
+\node[note, anchor=north west] at (3.4,0.2) {
+  \textcolor{muted}{\textbf{1.}} BFS from any node (say 0).\\
+  \quad farthest node: \textbf{5} (distance 3) $\to$ one end\\[6pt]
+  \textcolor{muted}{\textbf{2.}} BFS from 5 \textcolor{purpleD}{(purple numbers)}.\\
+  \quad farthest node: \textbf{2} (distance 4) $\to$ other end\\[6pt]
+  \textbf{diameter = 4}: \textcolor{orangeD}{\textbf{5 – 4 – 1 – 0 – 2}}\\[6pt]
+  \textcolor{muted}{Why it works: the node farthest from}\\
+  \textcolor{muted}{\textit{any} node is always an end of a diameter.}};
+\end{tikzpicture}
+\end{document}

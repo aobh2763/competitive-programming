@@ -1,0 +1,29 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[sv/.style={font=\footnotesize, align=left, inner sep=2pt}]
+\node[head] at (-4.4,1.3) {\texttt{maxIndependentSet}, weights = node number + 1: \; each node keeps \textcolor{blueD}{\texttt{no}} and \textcolor{orangeD}{\texttt{yes}}};
+
+\node[vtx] (t0) at (0,0) {0};
+\node[vtx] (t1) at (-2,-1.7) {1};
+\node[vtx, col=green] (t2) at (2,-1.7) {2};
+\node[vtx, col=green] (t3) at (-3.2,-3.4) {3};
+\node[vtx, col=green] (t4) at (-0.8,-3.4) {4};
+\foreach \a/\b in {t0/t1,t0/t2,t1/t3,t1/t4} \draw[tedge] (\a) -- (\b);
+
+\foreach \v/\w/\no/\yes/\an/\side in {0/1/12/10/west/east, 1/2/9/2/east/west, 2/3/0/3/west/east, 3/4/0/4/east/west, 4/5/0/5/west/east}
+  \node[sv, anchor=\an, inner xsep=8pt] at (t\v.\side) {w = \w\\ \textcolor{blueD}{no = \textbf{\no}}\\ \textcolor{orangeD}{yes = \textbf{\yes}}};
+
+\node[note, anchor=north west] at (3.8,-0.1) {
+  Leaves first (reverse BFS order):\\[3pt]
+  leaf: \textcolor{blueD}{no = 0}, \textcolor{orangeD}{yes = w}\\[4pt]
+  node 1: \textcolor{blueD}{no} = max(0,4) + max(0,5) = 9\\
+  \hphantom{node 1: }\textcolor{orangeD}{yes} = 2 + 0 + 0 = 2\\[4pt]
+  node 0: \textcolor{blueD}{no} = max(9,2) + max(0,3) = 12\\
+  \hphantom{node 0: }\textcolor{orangeD}{yes} = 1 + 9 + 0 = 10\\[6pt]
+  answer = max(12, 10) = \textbf{12} \;\textcolor{greenD}{(nodes 2, 3, 4)}};
+\node[note, anchor=north west, font=\footnotesize] at (-4.4,-4.4) {
+  \textcolor{blueD}{\texttt{no[v]}} $= \sum_c \max(\texttt{no[c]}, \texttt{yes[c]})$ \;(children are free)
+  \qquad \textcolor{orangeD}{\texttt{yes[v]}} $= w[v] + \sum_c \texttt{no[c]}$ \;(children must be skipped)};
+\end{tikzpicture}
+\end{document}

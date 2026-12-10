@@ -1,0 +1,46 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\def\w{1.3}
+\newcommand\fenbar[4]{% i, l, lev, color
+  \draw[col=#4, rounded corners=3pt, line width=1.1pt]
+     ({#2*\w-0.58},{0.75+#3*0.9}) rectangle ({#1*\w+0.58},{0.75+#3*0.9+0.64});
+  \node[font=\footnotesize\ttfamily, text=#4D] at ({(#1+#2)*\w/2},{0.75+#3*0.9+0.32}) {fen[#1]};}
+\newcommand\allgray{%
+  \fenbar{1}{1}{0}{gray}\fenbar{3}{3}{0}{gray}\fenbar{5}{5}{0}{gray}\fenbar{7}{7}{0}{gray}
+  \fenbar{2}{1}{1}{gray}\fenbar{6}{5}{1}{gray}\fenbar{4}{1}{2}{gray}\fenbar{8}{1}{3}{gray}}
+\newcommand\cells[1]{% highlighted cells (list)
+  \foreach \i in {1,...,8} {\node[cell] at (\i*\w,0) {$a_{\i}$}; \node[font=\small\bfseries] at (\i*\w,-0.72) {\i};}
+  \foreach \i in {#1} {\node[cell, col=yellow] at (\i*\w,0) {$a_{\i}$};}}
+
+% ---------------- panel 1: prefix sum ----------------
+\begin{scope}
+\node[head] at (0.2,4.7) {Query \texttt{fenPrefix(7)} $= a_1+\dots+a_7$: \textcolor{orangeD}{jump DOWN, removing the lowest bit}};
+\allgray
+\fenbar{7}{7}{0}{orange}\fenbar{6}{5}{1}{orange}\fenbar{4}{1}{2}{orange}
+\node[badge=orange] at ({7*\w+0.58},{0.75+0.64}) {1};
+\node[badge=orange] at ({6*\w+0.58},{0.75+0.9+0.64}) {2};
+\node[badge=orange] at ({4*\w+0.58},{0.75+1.8+0.64}) {3};
+\cells{1,2,3,4,5,6,7}
+\node[note, font=\small\ttfamily] at (0.2,-1.45)
+  {7 (0111) \textcolor{orangeD}{$\longrightarrow$} 6 (0110) \textcolor{orangeD}{$\longrightarrow$} 4 (0100) \textcolor{orangeD}{$\longrightarrow$} 0 \textrm{stop}};
+\node[note] at (0.2,-2.05) {sum $=$ \texttt{fen[7]} $+$ \texttt{fen[6]} $+$ \texttt{fen[4]}
+  $= a_7 + (a_5{+}a_6) + (a_1{+}\dots{+}a_4)$ \quad \textcolor{muted}{at most $\log n$ boxes}};
+\end{scope}
+
+% ---------------- panel 2: point add ----------------
+\begin{scope}[yshift=-8.2cm]
+\node[head] at (0.2,4.7) {Update \texttt{fenAdd(3, v)}: \textcolor{greenD}{jump UP, adding the lowest bit}};
+\allgray
+\fenbar{3}{3}{0}{green}\fenbar{4}{1}{2}{green}\fenbar{8}{1}{3}{green}
+\node[badge=green] at ({3*\w+0.58},{0.75+0.64}) {1};
+\node[badge=green] at ({4*\w+0.58},{0.75+1.8+0.64}) {2};
+\node[badge=green] at ({8*\w+0.58},{0.75+2.7+0.64}) {3};
+\cells{3}
+\node[note, font=\small\ttfamily] at (0.2,-1.45)
+  {3 (0011) \textcolor{greenD}{$\longrightarrow$} 4 (0100) \textcolor{greenD}{$\longrightarrow$} 8 (1000) \textcolor{greenD}{$\longrightarrow$} 16 > n \textrm{stop}};
+\node[note] at (0.2,-2.05) {exactly the boxes that \textbf{contain} $a_3$ get $+v$ \quad \textcolor{muted}{again at most $\log n$ boxes}};
+\end{scope}
+\end{tikzpicture}
+\end{document}

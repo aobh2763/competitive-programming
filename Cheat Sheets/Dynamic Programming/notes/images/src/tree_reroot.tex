@@ -1,0 +1,33 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\node[head] at (-2.6,1.6) {Rerooting: move the root from $p$ to its child $v$ and fix the answer in $O(1)$};
+
+\node[vtx, col=blue] (p) at (-0.4,0) {$p$};
+\node[vtx, col=gray] (x1) at (-1.8,-1.5) {};
+\node[vtx, col=gray] (x2) at (-1.8,-3.0) {};
+\node[vtx, col=orange] (v) at (1.8,-1.5) {$v$};
+\node[vtx, col=orange] (v1) at (1.1,-3.0) {};
+\node[vtx, col=orange] (v2) at (2.5,-3.0) {};
+\node[vtx, col=orange] (v3) at (2.5,-4.5) {};
+\foreach \a/\b in {p/x1,x1/x2,p/v,v/v1,v/v2,v2/v3} \draw[tedge] (\a) -- (\b);
+\draw[arr, purpleD, line width=1.8pt] (p) to[bend left=35] node[above right, font=\footnotesize\bfseries, text=purpleD] {new root} (v);
+\begin{scope}[on background layer]
+  \node[fit=(v)(v1)(v2)(v3), rounded corners=14pt, fill=orangeF, draw=orangeD, line width=1pt, inner sep=5pt] {};
+  \node[fit=(p)(x1)(x2), rounded corners=14pt, fill=blueF, draw=blueD, line width=1pt, inner sep=5pt] {};
+\end{scope}
+\node[font=\footnotesize\bfseries, text=orangeD] at (1.8,-5.6) {size[$v$] nodes};
+\node[font=\footnotesize\bfseries, text=blueD] at (-1.1,-4.1) {$n -$ size[$v$] nodes};
+
+\node[note, anchor=north west] at (4.6,0.4) {
+  Answer = sum of distances from the root to every node.\\[6pt]
+  Moving the root one edge, from $p$ to $v$:\\[3pt]
+  \quad \textcolor{orangeD}{\textbf{orange}} nodes (v's subtree) get \textbf{1 closer}: $-$size[$v$]\\
+  \quad \textcolor{blueD}{\textbf{blue}} nodes (everything else) get \textbf{1 farther}: $+(n - \text{size}[v])$\\[6pt]
+  \qquad \texttt{ans[v] = ans[p] - size[v] + (n - size[v])}\\[6pt]
+  \textcolor{muted}{1. compute \texttt{ans[root]} with a normal tree DP,}\\
+  \textcolor{muted}{2. walk parents-before-children and apply the formula.}\\
+  \textcolor{muted}{Total $O(n)$ instead of $O(n^2)$ (one DFS per root).}};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,20 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\def\w{1.7}
+\node[head] at (-0.6,3.0) {\texttt{climbStairs(5, 2)}: \texttt{dp[i] = dp[i-1] + dp[i-2]}};
+\foreach \i/\v in {0/1,1/1,2/2,3/3,4/5,5/8} {
+  \node[cell, minimum width=12mm, minimum height=10mm, font=\large\bfseries] (c\i) at (\i*\w,0) {\v};
+  \node[lbl] at (\i*\w,-0.8) {step \i};
+}
+\node[cell, col=orange, minimum width=12mm, minimum height=10mm, font=\large\bfseries] (c0) at (0,0) {1};
+\node[cell, col=green, minimum width=12mm, minimum height=10mm, font=\large\bfseries, line width=1.8pt] (c5) at (5*\w,0) {8};
+\node[lbl, anchor=north, text=orangeD] at (0,-1.15) {base case};
+\node[lbl, anchor=north, text=greenD] at (5*\w,-1.15) {answer};
+\draw[arr, blueD] ([xshift=2mm]c3.north) .. controls +(0,0.9) and +(0,0.9) .. ([xshift=2mm]c4.north) node[pos=0.12, left, font=\footnotesize] {+1 step};
+\draw[arr, blueD] ([xshift=-2mm]c2.north) .. controls +(0,2.2) and +(0,2.2) .. ([xshift=-2mm]c4.north) node[pos=0.5, above, font=\footnotesize] {+2 steps};
+\node[note] at (-0.6,-2.0) {To stand on step 4 the last jump was either 1 step (from 3) or 2 steps (from 2):
+  \;$\texttt{dp[4]} = 3 + 2 = 5$};
+\end{tikzpicture}
+\end{document}

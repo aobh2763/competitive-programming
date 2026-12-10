@@ -1,0 +1,38 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[
+  dn/.style={rectangle, rounded corners=4pt, line width=1.1pt, minimum width=13mm, minimum height=8mm, font=\bfseries, align=center},
+  e/.style={line width=1.3pt, draw=grayD},
+]
+\node[head] at (-6.4,1.3) {Counting numbers $\le N = 253$, one digit at a time};
+
+\node[dn, col=gray] (root) at (0,0) {start};
+% first digit
+\node[dn, col=blue] (a0) at (-4.8,-1.6) {0 / 1};
+\node[dn, col=orange] (a2) at (2.4,-1.6) {2};
+\draw[e] (root) -- (a0); \draw[e, orangeD] (root) -- (a2);
+\node[lbl, text=blueD, align=center, font=\footnotesize] at (-4.8,-2.5) {below 2 \textrightarrow\ \textbf{free}:\\ next digits 0..9};
+% second digit under 2
+\node[dn, col=blue] (b0) at (0.6,-3.3) {0 .. 4};
+\node[dn, col=orange] (b5) at (4.2,-3.3) {5};
+\draw[e] (a2) -- (b0); \draw[e, orangeD] (a2) -- (b5);
+\node[lbl, text=blueD, align=center, font=\footnotesize] at (0.6,-4.2) {below 5 \textrightarrow\ \textbf{free}};
+% third digit under 25
+\node[dn, col=orange] (c0) at (4.2,-5.0) {0 .. 3};
+\draw[e, orangeD] (b5) -- (c0);
+\node[lbl, text=orangeD, align=center, font=\footnotesize] at (4.2,-5.9) {still \textbf{tight}: at most 3};
+
+\node[note, anchor=north west] at (7.0,0.2) {
+  \textcolor{orangeD}{\textbf{tight}} = every digit so far \textbf{equals} $N$'s digit,\\
+  \quad so the next digit is capped by $N$'s next digit.\\[4pt]
+  \textcolor{blueD}{\textbf{free}} = some digit was already smaller,\\
+  \quad so every later digit can be 0..9.\\[8pt]
+  There is only \textbf{one} tight path (the orange one).\\
+  All free branches with the same (position, state)\\
+  have the same answer, so it is computed \textbf{once}\\
+  and remembered (\texttt{digitMemo}).\\[8pt]
+  \textbf{state} = the small thing you need to remember\\
+  \quad (digit sum mod K, last digit, \dots)};
+\end{tikzpicture}
+\end{document}

@@ -1,45 +1,81 @@
 # Sieves
 
-**File:** `sieve.cpp`
+**Code:** [`sieve.cpp`](../code/sieve.cpp)
 
-## What it does
-- `Sieve(n)`: **linear sieve** in O(n) producing `spf` (smallest prime factor), the list of primes, Euler's `phi` and Moebius `mu` for every number up to `n`.
-- `factorize(x)` via `spf` in O(log x), and `divisors(x)`.
-- `simple_sieve(n)`: classic Eratosthenes, just the prime list.
-- `segmented_sieve(L, R)`: primes inside a window, for `R` up to about 1e12.
+> **In one sentence:** in O(N) find, for every `x ≤ N`, its smallest prime factor `spf[x]`; then primality is `spf[x] == x` and factoring any `x ≤ N` takes O(log x).
 
-## Use it when
-- You need primality or factorization for **many** numbers up to 1e6 - 1e7.
-- You need `phi(i)` or `mu(i)` for all `i` (counting coprime pairs, gcd sums).
-- The range is large but the **window** `R - L` is small (about 1e7): segmented sieve.
+---
 
-## Complexity
-| What                 | Time / Memory                       |
-|----------------------|-------------------------------------|
-| Linear sieve         | O(n) time, ~4 ints per number       |
-| `factorize`          | O(log x)                            |
-| Segmented sieve      | O((R-L) log log R + sqrt(R))        |
+## 1. When do I reach for it?
 
-At `n = 1e7` the four int arrays take about 160 MB. Pass `with_phi_mu = false` or use `simple_sieve` when memory is tight.
+- *"Up to 10⁵–10⁶ queries, each asks about a number ≤ 10⁷"* (is it prime, factor it, count divisors).
+- You need the list of primes up to `N`.
+- You need `φ(i)` or `μ(i)` for **every** `i ≤ N`.
+- *"Primes between L and R"* with `R` up to 10¹² but `R − L` small: segmented sieve.
 
-## Formulas
-- `phi(p^k) = p^k - p^(k-1)`, and phi is **multiplicative**.
-- `mu(n) = 0` if `n` has a squared prime factor, else `(-1)^(number of distinct primes)`.
-- **Moebius inversion:** if `F(n) = sum_{d | n} f(d)` then `f(n) = sum_{d | n} mu(d) F(n/d)`.
-- **Count pairs with gcd = 1:** `#{(a, b) <= n : gcd(a, b) = 1} = sum_{d=1}^{n} mu(d) * floor(n/d)^2`.
-- **Sum of gcds / lcm-style sums:** rewrite using `sum_{d | n} phi(d) = n`.
+---
 
-## Harmonic-sum sieves (O(n log n))
-Many "for all numbers" tasks are easiest by looping multiples:
+## 2. The idea (in pictures)
+
+![smallest prime factor table](images/sieve_spf.png)
+
+Every composite `x` gets crossed off by its smallest prime. Store **which** prime crossed it off,
+and you can peel `x` apart one prime at a time.
+
+---
+
+## 3. How to use it
+
+| Call | Meaning | Time |
+|---|---|---|
+| `sieveInit(N)` | fill `spf[0..N]` and `primes` | O(N) |
+| `isPrimeSieve(x)` | `x ≤ N` is prime | O(1) |
+| `factorSieve(x)` | `{prime, exponent}` pairs of `x ≤ N` | O(log x) |
+| `divisorsSieve(x)` | all divisors of `x ≤ N` (unsorted) | O(d(x)) |
+| `phiMuInit(N)` | `phiAll[i]`, `muAll[i]` for all `i ≤ N` | O(N) |
+| `segmentedSieve(L, R)` | primes in `[L, R]` | O((R−L) log log R + √R) |
+
+```cpp
+int main() {
+    sieveInit(10'000'000);
+    int q; cin >> q;
+    while (q--) {
+        int x; cin >> x;
+        ll d = 1;
+        for (auto [p, e] : factorSieve(x)) d *= e + 1;    // number of divisors
+        cout << d << "\n";
+    }
+}
 ```
-for (int d = 1; d <= n; d++)
-    for (int m = d; m <= n; m += d)
-        divisor_count[m]++;        // or sigma[m] += d, etc.
-```
 
-## Pitfalls
-- `spf[x]` is only valid for `2 <= x <= n`; `factorize(1)` returns empty.
-- Inside the sieve `i * p` must be done in `long long`, otherwise `i * p` overflows for `n` near 2^31.
-- `is_prime(x)` only works for `x <= n`. For larger values use `primality.cpp`.
-- A segmented sieve must not cross off the primes themselves (the code starts at `max(p*p, ...)`).
-- `divisors(x)` returns an **unsorted** list.
+---
+
+## 4. Tricks
+
+- **T-primes (230B):** a number has exactly 3 divisors iff it's `p²` for a prime `p`. Sieve up to 10⁶, check `isqrt(x)`.
+- **For every value, all its multiples** (`for d: for (x = d; x ≤ N; x += d)`) costs N log N total. Useful for "count pairs with gcd = g": count multiples of `g`, then subtract the counts for `2g, 3g, …`.
+- **Prime counts:** 78 498 primes below 10⁶, 664 579 below 10⁷. A `vector<int>` of `spf` for 10⁷ is 40 MB.
+- **Goldbach-style questions:** just check `isPrimeSieve(a) && isPrimeSieve(n − a)`.
+
+---
+
+## 5. Pitfalls
+
+- `factorSieve(x)` with `x > N` reads out of bounds: size the sieve for the largest input.
+- `sieveInit(10⁸)` is 400 MB of memory, too much. Above ~3·10⁷ switch tools.
+- `divisorsSieve` is unsorted; sort it if you need order.
+- `segmentedSieve` needs `R − L` to fit in memory (≤ ~10⁷).
+
+---
+
+## 6. Practice (Codeforces, easiest first)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [26A Almost Prime](https://codeforces.com/problemset/problem/26/A) | 900 | count distinct primes via `factorSieve` |
+| [17A Noldbach problem](https://codeforces.com/problemset/problem/17/A) | 1000 | list of primes, neighbours |
+| [776B Sherlock and his girlfriend](https://codeforces.com/problemset/problem/776/B) | 1200 | primes vs composites colouring |
+| [230B T-primes](https://codeforces.com/problemset/problem/230/B) | 1300 | `p²` has exactly 3 divisors |
+| [154B Colliders](https://codeforces.com/problemset/problem/154/B) | 1600 | track which prime factors are "in use" |
+| [1475G Strange Beauty](https://codeforces.com/problemset/problem/1475/G) | 1900 | DP over multiples, N log N |
+| [1366D Two Divisors](https://codeforces.com/problemset/problem/1366/D) | 2000 | split by the smallest prime factor |

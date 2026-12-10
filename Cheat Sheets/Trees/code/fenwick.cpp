@@ -1,53 +1,72 @@
-// Fenwick Tree (BIT), 1-indexed
-// Point add, prefix/range sum: O(log n). Memory: O(n)
-// lower_bound(k): smallest i with prefix sum >= k (values must be >= 0)
-// Tip: for range-add + point-query, add(l, v), add(r+1, -v), query with sum(i)
+// =====================================================================
+//  FENWICK TREE (Binary Indexed Tree)
+//  "Change one value, then ask for the sum of a range."   O(log n) each
+//
+//  Indices are 0-based, ranges are inclusive [l, r]  (same as a vector).
+//
+//  HOW TO USE
+//    fenInit(n);              // n zeros
+//    fenAdd(i, v);            // a[i] += v
+//    fenSum(l, r);            // a[l] + a[l+1] + ... + a[r]
+//    fenPrefix(i);            // a[0] + ... + a[i]   (i = -1 gives 0)
+//    fenKth(k);               // smallest i with a[0] + ... + a[i] >= k
+//                             // (only if every a[i] >= 0; returns n if none)
+//
+//  Start from an array:   fenInit(n); for (i...) fenAdd(i, a[i]);
+//  SET a[i] = v (not add): fenAdd(i, v - a[i]); a[i] = v;   (keep your own a)
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
+using ll = long long;
 
-template<class T>
-struct Fenwick {
-    int n;
-    vector<T> t;
+// ======================= COPY FROM HERE =======================
+vector<ll> fen;   // internally 1-based: fen[1..n]. fen[0] is unused.
 
-    // Create a BIT of size n, all zeros. Indices are 1..n.
-    Fenwick(int n = 0) : n(n), t(n + 1, 0) {}
+void fenInit(int len) {
+    fen.assign(len + 1, 0);
+}
 
-    // a[i] += v. O(log n)
-    void add(int i, T v) {
-        for (; i <= n; i += i & -i) t[i] += v;
-    }
+// a[i] += v
+void fenAdd(int i, ll v) {
+    for (i++; i < (int)fen.size(); i += i & -i)   // i & -i = lowest set bit of i
+        fen[i] += v;
+}
 
-    // Sum of a[1..i]. O(log n)
-    T sum(int i) {
-        T r = 0;
-        for (; i > 0; i -= i & -i) r += t[i];
-        return r;
-    }
+// a[0] + ... + a[i]
+ll fenPrefix(int i) {
+    ll s = 0;
+    for (i++; i > 0; i -= i & -i)
+        s += fen[i];
+    return s;
+}
 
-    // Sum of a[l..r], inclusive. O(log n)
-    T sum(int l, int r) {
-        return sum(r) - sum(l - 1);
-    }
+// a[l] + ... + a[r]
+ll fenSum(int l, int r) {
+    if (l > r) return 0;
+    return fenPrefix(r) - fenPrefix(l - 1);
+}
 
-    // Smallest index i such that sum(1..i) >= k, via binary descent. O(log n)
-    // Requires non-negative values. Returns n + 1 if the total sum is < k.
-    int lower_bound(T k) {
-        int pos = 0;
-        for (int pw = 1 << __lg(n); pw; pw >>= 1)
-            if (pos + pw <= n && t[pos + pw] < k) {
-                pos += pw;
-                k -= t[pos];
-            }
-        return pos + 1;
-    }
-};
+// Smallest i with fenPrefix(i) >= k. Needs all values >= 0. Returns n if none.
+int fenKth(ll k) {
+    int len = (int)fen.size() - 1, pos = 0;
+    for (int step = 1 << __lg(max(len, 1)); step > 0; step >>= 1)
+        if (pos + step <= len && fen[pos + step] < k) {
+            pos += step;
+            k -= fen[pos];
+        }
+    return pos;
+}
+// ======================= COPY UNTIL HERE ======================
 
 #ifdef LOCAL
 int main() {
-    Fenwick<long long> bit(8);
-    for (int i = 1; i <= 8; i++) bit.add(i, i);
-    cout << bit.sum(3, 5) << "\n";        // 12
-    cout << bit.lower_bound(10) << "\n";  // 4
+    vector<ll> a = {5, 3, 8, 1, 9, 2};
+    fenInit(a.size());
+    for (int i = 0; i < (int)a.size(); i++) fenAdd(i, a[i]);
+
+    cout << fenSum(1, 3) << "\n";   // 3 + 8 + 1 = 12
+    fenAdd(2, -8);                  // a[2] becomes 0
+    cout << fenSum(1, 3) << "\n";   // 3 + 0 + 1 = 4
+    cout << fenKth(9) << "\n";      // prefix sums 5 8 8 9 ... -> index 3
 }
 #endif

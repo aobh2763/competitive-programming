@@ -1,0 +1,29 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[
+  need/.style={font=\small, anchor=west, text=ink},
+  ans/.style={rectangle, rounded corners=4pt, line width=1pt, minimum height=7.5mm, inner xsep=6pt, font=\small\ttfamily\bfseries, anchor=west},
+]
+\node[head, font=\large\bfseries] at (0,1.0) {Which string tool?};
+\node[lbl, anchor=west] at (0,0.4) {the problem says\dots};
+\node[lbl, anchor=west] at (10.6,0.4) {use};
+\foreach \need/\ans/\file/\c [count=\k] in {
+  {find every place pattern $p$ occurs in text $t$}/{kmpSearch, zSearch}/{kmp, z\_function}/blue,
+  {period / repeating unit / borders of a string}/{prefixFunction}/kmp/blue,
+  {“does the suffix at $i$ start like the whole string?”}/{zFunction}/z\_function/blue,
+  {compare two substrings fast, LCP, binary search on length}/{hashPrefix, hashGet}/string\_hashing/green,
+  {palindromic substrings: longest, count, check $[l, r]$}/{manacherInit}/manacher/orange,
+  {many words: count prefixes, dictionary}/{trieInsert}/trie/purple,
+  {maximum XOR of two numbers}/{xtMaxXor}/trie/purple,
+  {many patterns in one text, or DP “avoid these words”}/{acAdd, acBuild}/aho\_corasick/purple,
+  {distinct substrings, sorted suffixes, longest repeat}/{suffixArray, lcpArray}/suffix\_array/red,
+  {smallest rotation, “same up to rotation”}/{minRotation}/lyndon\_rotations/red}
+{
+  \node[need] at (0,-\k*0.72) {\need};
+  \node[ans, col=\c] at (10.6,-\k*0.72) {\ans};
+  \node[lbl, anchor=west] at (15.4,-\k*0.72) {\file};
+  \draw[grayD, densely dotted, line width=1pt] (9.9,-\k*0.72) -- (10.5,-\k*0.72);
+}
+\end{tikzpicture}
+\end{document}

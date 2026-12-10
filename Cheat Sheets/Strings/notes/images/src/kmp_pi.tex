@@ -1,0 +1,24 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[ch/.style={cell, font=\ttfamily\bfseries}]
+\node[head] at (-1.8,2.3) {Prefix function of \texttt{abacabab}: \;$\pi[i]$ = longest border of \texttt{s[0..i]}};
+\node[lbl, anchor=east] at (-0.7,1.5) {$i$};
+\node[lbl, anchor=east] at (-0.7,0) {\texttt{s}};
+\node[lbl, anchor=east] at (-0.7,-1.0) {$\pi$};
+\foreach \c [count=\i from 0] in {a,b,a,c,a,b,a,b} {
+  \node[lbl] at (\i*1.05,1.5) {\i};
+}
+\foreach \c/\st [count=\i from 0] in {a/blue,b/blue,a/blue,c/gray,a/green,b/green,a/green,b/gray}
+  \node[ch, col=\st] at (\i*1.05,0) {\c};
+\foreach \v [count=\i from 0] in {0,0,1,0,1,2,3,2} \node[ch, draw=grayD] at (\i*1.05,-1.0) {\v};
+\node[ch, col=orange] at (6*1.05,-1.0) {3};
+\draw[decorate, decoration={brace, amplitude=5pt}, line width=1pt, blueD] (-0.45,0.45) -- (2.55,0.45) node[midway, above=5pt, font=\scriptsize, text=blueD] {prefix \texttt{aba}};
+\draw[decorate, decoration={brace, amplitude=5pt}, line width=1pt, greenD] (3.75,0.45) -- (6.75,0.45) node[midway, above=5pt, font=\scriptsize, text=greenD] {suffix of \texttt{s[0..6]}};
+\node[note, anchor=north west] at (-1.8,-1.8) {
+  At $i = 6$: \texttt{abacaba} starts \emph{and} ends with \texttt{aba}, so $\pi[6] = 3$.\\[3pt]
+  Next step ($i = 7$): try to extend that border: is \texttt{s[7]} $=$ \texttt{s[3]}? \;\texttt{b} $\ne$ \texttt{c}, so fall back to\\
+  the border of \texttt{aba}, which is \texttt{a} ($\pi[2] = 1$): is \texttt{s[7]} $=$ \texttt{s[1]}? \;Yes $\Rightarrow$ $\pi[7] = 2$.\\[4pt]
+  \textcolor{muted}{Search: run it on \texttt{p\#t}. Wherever $\pi = |p|$, a copy of $p$ ends there.}};
+\end{tikzpicture}
+\end{document}

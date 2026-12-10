@@ -1,51 +1,82 @@
-# Combinatorics (mod prime)
+# Combinatorics mod p
 
-**File:** `combinatorics.cpp`
+**Code:** [`combinatorics.cpp`](../code/combinatorics.cpp)
 
-## What it does
-Precomputes factorials and inverse factorials up to `N`, then answers `nCr`, `nPr`, Catalan, stars-and-bars and multinomial in O(1). Also has Lucas' theorem and Pascal's triangle for the cases factorial tables can't handle.
+> **In one sentence:** precompute `fact[i] = i!` and `invFact[i] = (i!)⁻¹` once, then every `C(n, r)` is three multiplications.
 
-## Use it when
-- "Number of ways to choose / arrange ... modulo 1e9+7".
-- Lattice paths, balanced brackets (Catalan), distributing identical items, anagram counting.
-- `n` is huge (1e18) but the prime modulus is small: **Lucas**.
-- The modulus is **composite** and `n <= ~5000`: **Pascal**.
+---
 
-## Complexity
-| What                  | Cost         |
-|-----------------------|--------------|
-| Build `Comb(N)`       | O(N + log p) |
-| `nCr`, `nPr`, ...     | O(1)         |
-| `lucas`               | O(log_p n)   |
-| `pascal(n)`           | O(n^2)       |
+## 1. When do I reach for it?
 
-## Formula cheat sheet
-| Counting question                                       | Formula                        |
-|---------------------------------------------------------|--------------------------------|
-| Choose r of n (order ignored)                           | `C(n, r)`                      |
-| Arrange r of n (order matters)                          | `n! / (n-r)!`                  |
-| Non-negative solutions of `x1+...+xk = n`               | `C(n+k-1, k-1)`                |
-| Positive solutions of `x1+...+xk = n`                   | `C(n-1, k-1)`                  |
-| Arrangements of a multiset                              | `n! / (k1! k2! ...)`           |
-| Balanced bracket sequences with n pairs                 | Catalan `C(2n, n) / (n+1)`     |
-| Monotone paths in an `a x b` grid                       | `C(a+b, a)`                    |
-| Derangements                                            | `D(n) = (n-1)(D(n-1)+D(n-2))`  |
-| Permutations with no restriction on cycles              | `n!`                           |
+- *"How many ways to choose / arrange / distribute …, modulo 10⁹ + 7"*.
+- Lattice paths in a grid: `C(rows + cols, rows)`.
+- Splitting `n` into `k` parts (stars and bars), bracket sequences (Catalan).
+- `C(n, r)` mod a **small** prime with huge `n` (Lucas), or mod a **non-prime** with small `n` (Pascal).
 
-## Identities that save time
-- **Hockey stick:** `sum_{i=r}^{n} C(i, r) = C(n+1, r+1)`.
-- **Vandermonde:** `sum_k C(m, k) C(n, r-k) = C(m+n, r)`.
-- **Symmetry:** `C(n, r) = C(n, n-r)`.
-- **Row sum:** `sum_r C(n, r) = 2^n`.
-- **Inclusion-exclusion:** count "none of the bad properties" as an alternating sum over subsets of properties.
+---
 
-## Composite modulus
-- `n` small: Pascal's triangle (`pascal(n, m)`), no division needed.
-- `n` large: factor `m` into prime powers, compute `C(n, r)` modulo each (by the exponent of `p` using Legendre's formula plus a factorial-without-p trick), then merge with CRT from `gcd_crt`.
+## 2. The idea (in pictures)
 
-## Pitfalls
-- `Comb` needs `N >= max n` you will ever query, and the modulus must be **prime and larger than N**.
-- `nCr(n, r)` returns 0 for `r > n` or `r < 0`, which is usually what you want for counting.
-- For Catalan you need `N >= 2n`; for stars and bars you need `N >= n + k - 1`.
-- Lucas needs `Comb` built with `mod = p` and `N >= p - 1`. Don't use it with big `p` (table too large).
-- Don't multiply three residues without reducing after each product.
+![Pascal's triangle](images/comb_pascal.png)
+
+Every entry is the sum of the two above: `C(n, r) = C(n−1, r−1) + C(n−1, r)` ("take item n or
+don't"). That's `pascal()`. For big `n` use the formula `n! / (r!(n−r)!)` with inverses instead.
+
+![stars and bars](images/comb_stars.png)
+
+---
+
+## 3. How to use it
+
+Call `combInit(N)` once with `N` = the largest `n` you will ever pass (for `catalan(n)`: `2n`).
+
+| Call | Meaning | Time |
+|---|---|---|
+| `combInit(N)` | fill `fact`, `invFact` for 0..N | O(N) |
+| `nCr(n, r)` | choose `r` of `n`, order doesn't matter (0 if `r` out of range) | O(1) |
+| `nPr(n, r)` | arrange `r` of `n` in a row | O(1) |
+| `catalan(n)` | balanced strings with `n` pairs of brackets | O(1) |
+| `starsBars(n, k)` | `x₁ + … + x_k = n`, every `xᵢ ≥ 0` | O(1) |
+| `lucas(n, r, p)` | `C(n, r)` mod a small prime `p`, `n` up to 10¹⁸ | O(p log n) |
+| `pascal(N, m)` | full table `C[i][j]` mod **any** m | O(N²) |
+
+```cpp
+int main() {
+    combInit(400000);
+    int h, w; cin >> h >> w;                          // paths from (0,0) to (h-1,w-1)
+    cout << nCr(h - 1 + w - 1, h - 1) << "\n";        //   going only right / down
+}
+```
+
+---
+
+## 4. Tricks
+
+- **Inclusion–exclusion:** "at least one bad" → `Σ (−1)^k · C(m, k) · (ways with k chosen bad)`.
+- **Grid paths avoiding blocked cells** (559C): sort the blocked cells, `dp[i]` = paths to cell i avoiding earlier ones = `paths(start, i) − Σ dp[j] · paths(j, i)`.
+- **Non-decreasing sequences of length n with values in 1..k** = `C(n + k − 1, n)` (stars and bars again).
+- **Each of n items goes into one of k boxes** = `kⁿ`; boxes **non-empty** needs inclusion–exclusion.
+- **Hockey stick:** `C(r, r) + C(r+1, r) + … + C(n, r) = C(n+1, r+1)`.
+
+---
+
+## 5. Pitfalls
+
+- `combInit(N)` too small → out-of-bounds. Size it for the biggest `n` (e.g. `n + k` in stars and bars).
+- `nCr` needs a **prime** MOD larger than `N`. MOD = 10⁹ + 7 is fine for `N ≤ 10⁷`.
+- Non-prime modulus: no inverses, use `pascal` (small n) or factor the modulus.
+- `nCr` takes `int`; cast before passing a `ll`.
+
+---
+
+## 6. Practice (Codeforces, easiest first)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [1081C Colorful Bricks](https://codeforces.com/problemset/problem/1081/C) | 1500 | choose where the colour changes |
+| [1236B Alice and the List of Presents](https://codeforces.com/problemset/problem/1236/B) | 1500 | `(2ᵐ − 1)ⁿ`, independent choices |
+| [1569C Jury Meeting](https://codeforces.com/problemset/problem/1569/C) | 1500 | count bad permutations, subtract |
+| [1288C Two Arrays](https://codeforces.com/problemset/problem/1288/C) | 1600 | one non-decreasing sequence → stars and bars |
+| [1462E2 Close Tuples (hard)](https://codeforces.com/problemset/problem/1462/E2) | 1700 | sort + `nCr` per left end |
+| [300C Beautiful Numbers](https://codeforces.com/problemset/problem/300/C) | 1800 | loop over count of a digit, `nCr` |
+| [559C Gerald and Giant Chess](https://codeforces.com/problemset/problem/559/C) | 2200 | grid paths minus blocked, DP over cells |

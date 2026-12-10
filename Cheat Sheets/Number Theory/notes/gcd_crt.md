@@ -1,38 +1,84 @@
-# GCD, Extended Euclid, Diophantine, CRT
+# GCD, Extended Euclid & CRT
 
-**File:** `gcd_crt.cpp`
+**Code:** [`gcd_crt.cpp`](../code/gcd_crt.cpp)
 
-## What it does
-- `gcd_ll`, `lcm_ll`: basics.
-- `ext_gcd(a, b, x, y)`: returns `g = gcd(a, b)` and finds `x, y` with `a*x + b*y = g`.
-- `mod_inv(a, m)`: inverse modulo **any** `m` (returns -1 if it does not exist).
-- `diophantine`: solves `a*x + b*y = c`.
-- `crt` / `crt_all`: Chinese Remainder Theorem, including **non-coprime** moduli.
+> **In one sentence:** `gcd` by repeated remainders; the same steps run backwards give `x, y` with `a·x + b·y = gcd(a, b)`, which solves linear equations, inverses mod any number, and systems of congruences (CRT).
 
-## Use it when
-- The modulus is **not prime**, so Fermat's inverse does not work.
-- "Find integers x, y with ax + by = c" (buying two item types for an exact total).
-- "x leaves remainder r1 mod m1 and r2 mod m2 (and more)": CRT.
-- A modulus is composite, so you split it into prime powers, solve each, and CRT the answers back.
+---
 
-## Complexity
-All O(log min(a, b)).
+## 1. When do I reach for it?
 
-## Diophantine: all solutions
-If `g = gcd(a, b)` divides `c`, there are infinitely many solutions:
+- *"gcd / lcm of these numbers"*: just use C++17 `gcd(a, b)` and `lcm(a, b)`.
+- *"Inverse of `a` modulo `m`"* where `m` is **not prime**.
+- *"Find integers x, y with a·x + b·y = c"* (buying items of two prices, jumping by two step sizes).
+- *"x leaves remainder r₁ mod m₁ and r₂ mod m₂; find x"* (CRT).
 
+---
+
+## 2. The idea (in pictures)
+
+![Euclid's steps](images/gcd_steps.png)
+
+`gcd(a, b) = gcd(b, a mod b)`, until `b = 0`. Coming back up the recursion, each step turns the
+`x, y` of the smaller pair into the `x, y` of the bigger one. That's `extGcd`.
+
+![CRT on a number line](images/crt_line.png)
+
+CRT merges two congruences into one: `x ≡ r (mod lcm(m₁, m₂))`. It fails only when the two
+conditions contradict each other (they disagree mod `gcd(m₁, m₂)`). Merge a list one by one.
+
+---
+
+## 3. How to use it
+
+| Call | Meaning | Time |
+|---|---|---|
+| `gcd(a, b)`, `lcm(a, b)` | built into C++17 | O(log) |
+| `extGcd(a, b, x, y)` | returns `g`, sets `x, y` with `a·x + b·y = g` | O(log) |
+| `modInverse(a, m)` | a⁻¹ mod m for **any** m, or `-1` if `gcd(a, m) ≠ 1` | O(log) |
+| `solveDiophantine(a, b, c, x, y)` | one solution of `a·x + b·y = c`, `false` if none | O(log) |
+| `crt(r1, m1, r2, m2)` | `{x, lcm}` or `{-1, -1}` | O(log) |
+| `crtAll(r, m)` | the same for vectors of congruences | O(k log) |
+
+```cpp
+int main() {
+    ll a, b, c; cin >> a >> b >> c;          // a*x + b*y = c
+    ll x, y;
+    if (!solveDiophantine(a, b, c, x, y)) { cout << -1; return 0; }
+    // every solution: x + k*(b/g), y - k*(a/g). Smallest x >= 0:
+    ll g = gcd(a, b), step = b / g;
+    x = (x % step + step) % step;
+    cout << x << " " << (c - a * x) / b << "\n";
+}
 ```
-x = x0 + k * (b / g)
-y = y0 - k * (a / g)         for any integer k
-```
-To get the **smallest non-negative x**: `x = ((x0 % (b/g)) + (b/g)) % (b/g)`, then recompute `y = (c - a*x) / b`.
 
-## CRT behavior
-`crt(r1, m1, r2, m2)` returns `{r, lcm}` with `0 <= r < lcm`, or `{-1, -1}` if the system is inconsistent. Inconsistent exactly when `r1 != r2 (mod gcd(m1, m2))`. `crt_all` folds it over many congruences.
+---
 
-## Pitfalls
-- `ext_gcd` expects **non-negative** arguments.
-- In `diophantine`, `x *= c / g` can overflow when `c` is large. Use `__int128` if needed.
-- `lcm` can overflow `long long` when combining many moduli. `crt` uses 128-bit intermediate math but the returned lcm must still fit in `long long`.
-- `gcd_ll(0, 0) = 0`. Guard against `a = b = 0`.
-- `mod_inv` returns `-1` for "no inverse", so check before using it.
+## 4. Tricks
+
+- **gcd of a whole array** changes at most log(max) times as you add elements: prefix gcds take only a few distinct values.
+- **gcd(a + x, b + x) = gcd(a + x, b − a).** Row GCD (1458A) is exactly this: gcd of differences.
+- **gcd(a, b) = gcd(a, b − a)**: repeated subtraction is Euclid in disguise.
+- **lcm overflow:** write `a / gcd(a, b) * b`, and stop once it passes your limit.
+- **All solutions** of `a·x + b·y = c` are `x + k·(b/g)`, `y − k·(a/g)`: pick `k` to make `x` (or `y`) as small as allowed.
+
+---
+
+## 5. Pitfalls
+
+- `solveDiophantine` multiplies by `c / g`: `x` can reach ~|c|·max(a, b). Reduce mod `b/g` early if it might overflow.
+- Negative `a` or `b`: pass `abs` values, then flip the sign of `x` or `y`.
+- `crt` needs `lcm < 9·10¹⁸`; with many big moduli it overflows.
+- `gcd(0, 0) = 0`: dividing by it crashes.
+
+---
+
+## 6. Practice (Codeforces, easiest first)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [1458A Row GCD](https://codeforces.com/problemset/problem/1458/A) | 1600 | gcd of differences |
+| [1295D Same GCDs](https://codeforces.com/problemset/problem/1295/D) | 1800 | divide out the gcd, then Euler phi |
+| [7C Line](https://codeforces.com/problemset/problem/7/C) | 1800 | `solveDiophantine` directly |
+| [687B Remainders Game](https://codeforces.com/problemset/problem/687/B) | 1800 | what CRT can determine: lcm |
+| [1244C The Football Season](https://codeforces.com/problemset/problem/1244/C) | 2000 | `w·x + d·y = p` with bounds |

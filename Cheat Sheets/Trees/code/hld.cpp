@@ -1,124 +1,124 @@
-// Heavy-Light Decomposition (vertex values, sum queries)
-// Build: O(n). Path query/update: O(log^2 n). Subtree query: O(log n). LCA: O(log n).
-// Each node gets pos[v] so that (a) every heavy chain is contiguous and
-// (b) subtree of v = [pos[v], pos[v] + sz[v]). A segment tree sits on top of pos.
-// To get max instead of sum: change the combine in the segtree part and the path loop.
-// Fully iterative, safe for n = 2e5 chains.
+// =====================================================================
+//  HEAVY-LIGHT DECOMPOSITION (HLD)
+//  Turns "the path u -> v in a tree" into at most ~2 log n RANGES of an
+//  array. You then run any range structure (Fenwick, segment tree, lazy
+//  segment tree) on those ranges.  Nodes 0..n-1, global `adj`.
+//
+//  HOW TO USE  (after filling adj)
+//    hldBuild(root);
+//    hldPos[v]                       // v's index in the "flattened" array
+//    hldPathRanges(u, v);            // vector of {l, r} ranges covering path u-v
+//    hldPathRanges(u, v, true);      //   ...same, but WITHOUT the LCA node
+//                                    //   (use this when values live on edges)
+//    hldSubtreeRange(v);             // {l, r} covering v's whole subtree
+//    hldLca(u, v);                   // lowest common ancestor
+//
+//  Typical pattern (node values, path sum, with the segtree.cpp snippet):
+//    vector<ll> flat(n); for v: flat[hldPos[v]] = val[v]; segBuild(flat);
+//    update node v:  segSet(hldPos[v], x);
+//    path sum u-v :  ll s = 0; for (auto [l, r] : hldPathRanges(u, v)) s += segQuery(l, r);
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
 
-struct HLD {
-    int n;
-    vector<vector<int>> adj;
-    vector<int> par, dep, sz, heavy, head, pos;
-    vector<ll> t;           // bottom-up segment tree (sum) over positions, size 2n
+// --- your solution already has these (don't copy twice) ---
+int n;
+vector<vector<int>> adj;
 
-    // Tree with n nodes (0-indexed).
-    HLD(int n) : n(n), adj(n) {}
+// ======================= COPY FROM HERE =======================
+vector<int> hldParent, hldDepth, hldSize, hldHeavy, hldHead, hldPos;
+int hldTimer;
 
-    // Add an undirected edge u - v.
-    void add_edge(int u, int v) { adj[u].push_back(v); adj[v].push_back(u); }
-
-    // Compute par/dep/sz/heavy/head/pos, then load the node values into the segtree. O(n)
-    // val[v] is the value stored on node v (pass {} for all zeros).
-    void build(int root = 0, const vector<ll>& val = {}) {
-        par.assign(n, -1); dep.assign(n, 0); sz.assign(n, 1);
-        heavy.assign(n, -1); head.assign(n, root); pos.assign(n, 0);
-
-        // BFS order gives parents before children; process it backwards for sizes.
-        vector<int> ord = {root};
-        for (int i = 0; i < (int)ord.size(); i++) {
-            int v = ord[i];
-            for (int u : adj[v]) if (u != par[v]) {
-                par[u] = v; dep[u] = dep[v] + 1; ord.push_back(u);
-            }
-        }
-        for (int i = n - 1; i > 0; i--) sz[par[ord[i]]] += sz[ord[i]];
-        for (int i = 1; i < n; i++) {
-            int v = ord[i], p = par[v];
-            if (heavy[p] == -1 || sz[v] > sz[heavy[p]]) heavy[p] = v;
-        }
-
-        // Put the heavy child first so it receives pos[v] + 1 in the DFS below.
-        for (int v = 0; v < n; v++)
-            for (int i = 0; i < (int)adj[v].size(); i++)
-                if (adj[v][i] == heavy[v]) { swap(adj[v][0], adj[v][i]); break; }
-
-        // Iterative DFS assigning pos and head.
-        int cur = 0;
-        vector<int> st = {root}, it(n, 0);
-        pos[root] = cur++;
-        while (!st.empty()) {
-            int v = st.back();
-            if (it[v] < (int)adj[v].size()) {
-                int u = adj[v][it[v]++];
-                if (u == par[v]) continue;
-                head[u] = (u == heavy[v]) ? head[v] : u;
-                pos[u] = cur++;
-                st.push_back(u);
-            } else st.pop_back();
-        }
-
-        t.assign(2 * n, 0);
-        for (int v = 0; v < n; v++) t[n + pos[v]] = val.empty() ? 0 : val[v];
-        for (int i = n - 1; i >= 1; i--) t[i] = t[2 * i] + t[2 * i + 1];
+// Pass 1: sizes, and the "heavy" child = the child with the biggest subtree.
+void hldDfsSize(int v, int p) {
+    hldParent[v] = p;
+    hldSize[v] = 1;
+    hldHeavy[v] = -1;
+    for (int u : adj[v]) {
+        if (u == p) continue;
+        hldDepth[u] = hldDepth[v] + 1;
+        hldDfsSize(u, v);
+        hldSize[v] += hldSize[u];
+        if (hldHeavy[v] == -1 || hldSize[u] > hldSize[hldHeavy[v]]) hldHeavy[v] = u;
     }
+}
 
-    // Segment tree point set: value at position i becomes x. O(log n)
-    void seg_set(int i, ll x) {
-        for (t[i += n] = x; i > 1; i >>= 1) t[i >> 1] = t[i] + t[i ^ 1];
+// Pass 2: number the nodes. Visit the heavy child FIRST so every chain gets
+// consecutive numbers. head = top node of the chain v belongs to.
+void hldDfsNumber(int v, int head) {
+    hldHead[v] = head;
+    hldPos[v] = hldTimer++;
+    if (hldHeavy[v] != -1) hldDfsNumber(hldHeavy[v], head);        // same chain
+    for (int u : adj[v])
+        if (u != hldParent[v] && u != hldHeavy[v]) hldDfsNumber(u, u); // new chain
+}
+
+void hldBuild(int root) {
+    int N = adj.size();
+    hldParent.assign(N, -1); hldDepth.assign(N, 0); hldSize.assign(N, 0);
+    hldHeavy.assign(N, -1); hldHead.assign(N, 0); hldPos.assign(N, 0);
+    hldTimer = 0;
+    hldDfsSize(root, -1);
+    hldDfsNumber(root, root);
+}
+
+vector<pair<int, int>> hldPathRanges(int u, int v, bool skipLca = false) {
+    vector<pair<int, int>> ranges;
+    while (hldHead[u] != hldHead[v]) {
+        // move the one whose chain-top is DEEPER: take its whole chain piece
+        if (hldDepth[hldHead[u]] < hldDepth[hldHead[v]]) swap(u, v);
+        ranges.push_back({hldPos[hldHead[u]], hldPos[u]});
+        u = hldParent[hldHead[u]];
     }
+    // now on the same chain: the higher one is the LCA
+    if (hldDepth[u] > hldDepth[v]) swap(u, v);
+    int l = hldPos[u] + (skipLca ? 1 : 0);
+    if (l <= hldPos[v]) ranges.push_back({l, hldPos[v]});
+    return ranges;
+}
 
-    // Segment tree sum over positions [l, r). O(log n)
-    ll seg_query(int l, int r) {
-        ll res = 0;
-        for (l += n, r += n; l < r; l >>= 1, r >>= 1) {
-            if (l & 1) res += t[l++];
-            if (r & 1) res += t[--r];
-        }
-        return res;
+pair<int, int> hldSubtreeRange(int v) { return {hldPos[v], hldPos[v] + hldSize[v] - 1}; }
+
+int hldLca(int u, int v) {
+    while (hldHead[u] != hldHead[v]) {
+        if (hldDepth[hldHead[u]] < hldDepth[hldHead[v]]) swap(u, v);
+        u = hldParent[hldHead[u]];
     }
-
-    // Set the value on node v to x. O(log n)
-    void set_val(int v, ll x) { seg_set(pos[v], x); }
-
-    // Sum of node values on the path u - v (both endpoints included). O(log^2 n)
-    // Jump the deeper chain head upwards until both nodes share a chain.
-    ll query_path(int u, int v) {
-        ll res = 0;
-        while (head[u] != head[v]) {
-            if (dep[head[u]] < dep[head[v]]) swap(u, v);
-            res += seg_query(pos[head[u]], pos[u] + 1);
-            u = par[head[u]];
-        }
-        if (dep[u] > dep[v]) swap(u, v);
-        return res + seg_query(pos[u], pos[v] + 1);
-    }
-
-    // Sum of node values in the subtree of v. O(log n)
-    ll query_subtree(int v) { return seg_query(pos[v], pos[v] + sz[v]); }
-
-    // Lowest common ancestor of u and v, using the same chain jumping. O(log n)
-    int lca(int u, int v) {
-        while (head[u] != head[v]) {
-            if (dep[head[u]] < dep[head[v]]) swap(u, v);
-            u = par[head[u]];
-        }
-        return dep[u] < dep[v] ? u : v;
-    }
-};
+    return hldDepth[u] < hldDepth[v] ? u : v;
+}
+// ======================= COPY UNTIL HERE ======================
 
 #ifdef LOCAL
 int main() {
-    HLD h(6);
-    h.add_edge(0, 1); h.add_edge(0, 2); h.add_edge(1, 3);
-    h.add_edge(1, 4); h.add_edge(4, 5);
-    h.build(0, {1, 2, 3, 4, 5, 6});
-    cout << h.query_path(3, 5) << "\n";     // 4+2+5+6 = 17
-    cout << h.query_subtree(1) << "\n";     // 2+4+5+6 = 17
-    h.set_val(4, 100);
-    cout << h.query_path(3, 5) << "\n";     // 4+2+100+6 = 112
-    cout << h.lca(3, 5) << "\n";            // 1
+    //  The tree used in this example (root 0):
+    //    0 ── 1 ── 3
+    //    │    └─── 4 ── 5
+    //    └── 2
+    n = 6;
+    adj.assign(n, {});
+    int edges[5][2] = {{0, 1}, {0, 2}, {1, 3}, {1, 4}, {4, 5}};
+    for (auto& e : edges) { adj[e[0]].push_back(e[1]); adj[e[1]].push_back(e[0]); }
+    vector<ll> val = {1, 2, 3, 4, 5, 6};
+
+    hldBuild(0);
+    // Plain array as the "range structure" to keep the demo tiny.
+    // In a real problem this would be a segment tree / Fenwick.
+    vector<ll> flat(n);
+    for (int v = 0; v < n; v++) flat[hldPos[v]] = val[v];
+    auto pathSum = [&](int u, int v) {
+        ll s = 0;
+        for (auto [l, r] : hldPathRanges(u, v))
+            for (int i = l; i <= r; i++) s += flat[i];
+        return s;
+    };
+
+    cout << pathSum(3, 5) << "\n";       // 4 + 2 + 5 + 6 = 17
+    auto [l, r] = hldSubtreeRange(1);
+    ll sub = 0; for (int i = l; i <= r; i++) sub += flat[i];
+    cout << sub << "\n";                 // 2 + 4 + 5 + 6 = 17
+    flat[hldPos[4]] = 100;
+    cout << pathSum(3, 5) << "\n";       // 4 + 2 + 100 + 6 = 112
+    cout << hldLca(3, 5) << "\n";        // 1
 }
 #endif

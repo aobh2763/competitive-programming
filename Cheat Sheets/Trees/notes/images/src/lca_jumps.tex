@@ -1,0 +1,29 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[sm/.style={vtx, minimum size=7mm, font=\footnotesize\bfseries}]
+\def\w{0.95}
+\node[head] at (-0.4,3.9) {Binary lifting: every node remembers the ancestors 1, 2, 4, 8, \dots\ steps above it};
+
+% a long path: depth 0 (root) ... depth 13 (v)
+\foreach \d in {0,...,13} \node[sm] (p\d) at (\d*\w,0) {\d};
+\foreach \d [evaluate=\d as \e using int(\d+1)] in {0,...,12} \draw[tedge] (p\d) -- (p\e);
+\node[sm, col=orange] (p13) at (13*\w,0) {13};
+\node[lbl, anchor=north] at (p0.south) {root};
+\node[lbl, anchor=north, text=orangeD, font=\footnotesize\bfseries] at (p13.south) {$v$};
+\node[lbl, anchor=east] at (-0.5,0) {depth};
+
+% the table for v (above)
+\foreach \k/\t/\h/\s in {0/12/75/1,1/11/60/2,2/9/50/4,3/5/45/8}
+  \draw[arr, blueD] (p13.north) to[bend right=\h] node[pos=0.82, anchor=south east, font=\footnotesize, text=blueD, inner sep=1.5pt] {\textbf{\s}} (p\t.north);
+
+% kth ancestor with k = 13 (below)
+\draw[arr, greenD] (p13.south) to[bend left=80] node[below, font=\footnotesize\bfseries, text=greenD] {1} (p12.south);
+\draw[arr, greenD] (p12.south) to[bend left=40] node[below, font=\footnotesize\bfseries, text=greenD] {+4} (p8.south);
+\draw[arr, greenD] (p8.south) to[bend left=30] node[below, font=\footnotesize\bfseries, text=greenD] {+8} (p0.south east);
+
+\node[note] at (-0.4,-2.55) {\textcolor{blueD}{\textbf{Blue arcs}}: \texttt{up[v][0..3]} = the ancestors 1, 2, 4, 8 steps above $v$ \textcolor{muted}{(every node has such a list)}};
+\node[note] at (-0.4,-3.2) {\textcolor{greenD}{\textbf{\texttt{kthAncestor(v, 13)}}}: $13 = 1101_2 = 8 + 4 + 1$, so take the jumps of 1, 4 and 8. \textcolor{muted}{At most $\log n$ jumps.}};
+\node[note] at (-0.4,-3.85) {\textcolor{blueD}{\textbf{Building}}: \texttt{up[v][j] = up[ up[v][j-1] ][j-1]} \quad\textcolor{muted}{($2^j$ steps $= 2^{j-1}$ steps, twice)}};
+\end{tikzpicture}
+\end{document}

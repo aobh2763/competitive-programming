@@ -1,0 +1,18 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[x=0.36cm]
+\node[head] at (-1,2.2) {CRT: \;$x \equiv 2 \pmod 3$ \;and\; $x \equiv 3 \pmod 5$ \;\textrightarrow\; $x \equiv 8 \pmod{15}$};
+\draw[grayD, line width=0.8pt] (0,0) -- (31,0);
+\foreach \x in {0,5,...,30} \node[lbl, font=\scriptsize] at (\x,-0.45) {\x};
+\foreach \x in {0,...,30} \draw[grayD] (\x,-0.1) -- (\x,0.1);
+\foreach \x in {2,5,...,29} \fill[blueD] (\x,0.55) circle (4pt);
+\foreach \x in {3,8,...,28} \fill[orangeD] (\x,1.0) circle (4pt);
+\foreach \x in {8,23} { \draw[greenD, line width=2pt] (\x,-0.2) -- (\x,1.35); \node[font=\footnotesize\bfseries, text=greenD] at (\x,1.65) {\x}; }
+\node[font=\footnotesize, text=blueD, anchor=east] at (-0.4,0.55) {$2 \bmod 3$};
+\node[font=\footnotesize, text=orangeD, anchor=east] at (-0.4,1.0) {$3 \bmod 5$};
+\node[note, anchor=north west] at (-1,-1.0) {
+  Both conditions hold at \textcolor{greenD}{\textbf{8, 23, 38, \dots}}: one remainder modulo $\operatorname{lcm}(3, 5) = 15$.\\[3pt]
+  With moduli that share a factor there may be \textbf{no} answer: $x \equiv 1 \pmod 4$ and $x \equiv 2 \pmod 6$ (odd vs even). \texttt{crt} returns $\{-1, -1\}$.};
+\end{tikzpicture}
+\end{document}

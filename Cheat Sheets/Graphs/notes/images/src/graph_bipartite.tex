@@ -1,0 +1,31 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\node[head] at (-1.2,1.9) {Bipartite = colour every node so each edge joins two \textbf{different} colours};
+\node[vtx, col=blue]   (a) at (0,0.8) {0};
+\node[vtx, col=orange] (b) at (2,0.8) {1};
+\node[vtx, col=blue]   (c) at (2,-1.2) {2};
+\node[vtx, col=orange] (d) at (0,-1.2) {3};
+\foreach \x/\y in {a/b,b/c,c/d,d/a} \draw[tedge] (\x) -- (\y);
+\node[font=\bfseries, text=greenD] at (1,-2.5) {even cycle: OK};
+
+\begin{scope}[xshift=5.2cm]
+\node[vtx, col=blue]   (p) at (1,0.8) {0};
+\node[vtx, col=orange] (q) at (0,-1.2) {1};
+\node[vtx, col=orange] (r) at (2,-1.2) {2};
+\draw[tedge] (p) -- (q); \draw[tedge] (p) -- (r);
+\draw[line width=2.2pt, draw=redD] (q) -- (r);
+\node[font=\bfseries\footnotesize, text=redD] at (1,-1.9) {same colour!};
+\node[font=\bfseries, text=redD] at (1,-2.5) {odd cycle: impossible};
+\end{scope}
+\node[note, anchor=north west] at (9.0,1.2) {
+  BFS gives the start colour 0 and every\\
+  new neighbour the \textbf{opposite} colour.\\[4pt]
+  If an edge ever joins two nodes of the\\
+  same colour, the graph has an \textbf{odd}\\
+  cycle and is not bipartite.\\[4pt]
+  \textcolor{muted}{Typical: “split people into two teams so}\\
+  \textcolor{muted}{that enemies are in different teams”.}};
+\end{tikzpicture}
+\end{document}

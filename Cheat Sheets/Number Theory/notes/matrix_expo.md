@@ -1,42 +1,75 @@
 # Matrix Exponentiation
 
-**File:** `matrix_expo.cpp`
+**Code:** [`matrix_expo.cpp`](../code/matrix_expo.cpp)
 
-## What it does
-Raises a `k x k` matrix to a power in O(k^3 log e). Includes `fib(n)`, `linear_recurrence(c, init, k)` and `count_walks` as examples.
+> **In one sentence:** if one step of your process is "new state = fixed linear combination of the old state", write it as a matrix `M`; then `n` steps are `Mⁿ`, computed with the same squaring trick as `power`.
 
-## Use it when
-- A sequence is defined by a **linear recurrence** and `n` is up to 1e18 (Fibonacci, tribonacci, `x_n = 2x_{n-1} + 3x_{n-2} + ...`).
-- "How many walks of length exactly L from u to v?" (`L` huge, graph small).
-- A DP transition is the same linear step repeated `n` times (states <= ~50).
+---
 
-## Complexity
-O(k^3 log e). With `k = 50` and `e = 1e18` that is about 125,000 * 60 = 7.5e6 operations, fine.
+## 1. When do I reach for it?
 
-## How to build the matrix
-Pick a state vector holding everything the next step needs, then write the step as a matrix.
+- *"Find the n-th term"* of `x_n = c₁x_{n−1} + … + c_d x_{n−d}`, with `n` up to 10¹⁸.
+- A DP with **few states** (d ≤ ~100) and a **huge** number of steps, where each step is the same.
+- *"Number of walks of length exactly L from u to v"* in a small graph.
 
-**Fibonacci:** state `(F_n, F_{n-1})`
+---
+
+## 2. The idea (in pictures)
+
+![matrix step for Fibonacci](images/matrix_fib.png)
+
+The state vector holds the last `d` values. Multiplying by `M` moves it one step forward. So
+`Mⁿ · (start)` jumps `n` steps; `matPow` needs `log n` multiplications of `d × d` matrices.
+
+---
+
+## 3. How to use it
+
+| Call | Meaning | Time |
+|---|---|---|
+| `matMul(A, B)` | `A · B mod MOD` | O(d³) |
+| `matPow(M, e)` | `Mᵉ mod MOD` | O(d³ log e) |
+| `fib(n)` | n-th Fibonacci (`fib(0) = 0`) | O(log n) |
+| `linearRecurrence(c, init, k)` | `x_k` for `x_n = c[0]·x_{n−1} + … + c[d−1]·x_{n−d}`, `init = {x_0, …, x_{d−1}}` | O(d³ log k) |
+
+```cpp
+int main() {
+    ll n; cin >> n;                              // x_n = x_{n-1} + 2 x_{n-2} + 3, x_0 = 1, x_1 = 1
+    Matrix M = {{1, 2, 3},                       // state (x_{n-1}, x_{n-2}, 1); first row:
+                {1, 0, 0},                       //   x_n = 1*x_{n-1} + 2*x_{n-2} + 3*1
+                {0, 0, 1}};                      // the extra "1" carries the constant
+    if (n < 2) { cout << 1; return 0; }
+    Matrix P = matPow(M, n - 1);
+    cout << (P[0][0] * 1 + P[0][1] * 1 + P[0][2] * 1) % MOD << "\n";   // times (x_1, x_0, 1)
+}
 ```
-[F_{n+1}]   [1 1] [F_n    ]
-[F_n    ] = [1 0] [F_{n-1}]
-```
 
-**Recurrence with a constant:** `x_n = a*x_{n-1} + b*x_{n-2} + c`
-Add a constant `1` to the state vector (3x3 matrix with a row `[0, 0, 1]`).
+---
 
-**Prefix sums of a sequence:** add a state entry for the running sum.
+## 4. Tricks
 
-**Counting walks:** the answer is `A^L[u][v]`, where `A` is the adjacency matrix.
+- **Constant term** (`+ k`) or **polynomial term** (`+ n`): add extra state entries that stay `1` or count `n`, as above.
+- **Graph walks:** `matPow(adj, L)[u][v]` = walks with exactly `L` edges. "At most L": add a self-loop on an extra sink node.
+- **Exponents mod (p − 1):** if the recurrence is on exponents (`f_n = f_{n−1} · f_{n−2}`), take logs: track exponents with a matrix mod `p − 1` (1182E).
+- **Transition depends on a small periodic pattern:** multiply the per-step matrices of one period, then power that.
+- **Speed:** with `d = 100` and `log n = 60`, that's 60 · 2 · 10⁶ ≈ 10⁸: fine. `d = 200` is borderline.
 
-## Tricks
-- **Larger `k` (up to ~1e4) with huge `n`:** Kitamasa or Berlekamp-Massey + polynomial exponentiation, O(k^2 log n).
-- **DP with min/max (shortest walk of exactly L edges):** replace `(+, *)` with `(min, +)`. The same code shape works, with identity `0` on the diagonal and `INF` elsewhere.
-- **Many queries on the same matrix:** precompute `M^(2^i)` and multiply vector-by-matrix instead (O(k^2) per bit).
+---
 
-## Pitfalls
-- The code reduces mod the fixed constant `MOD`. Change it at the top if the problem uses another modulus.
-- Each term `a[i][k] * o.a[k][j]` is below ~1e18, so adding it to a value below `MOD` still fits in signed 64-bit. Don't "optimize" by delaying the `%` over many terms.
-- `linear_recurrence` assumes `init` has exactly `c.size()` terms starting from index 0.
-- Matrix multiplication is not commutative. Keep the order consistent with how you built the transition.
-- For `k = 1e3` or more, O(k^3 log n) is too slow, switch to the techniques above.
+## 5. Pitfalls
+
+- Off-by-one: `Mⁿ` vs `M^(n−1)`. Check with `n = 0, 1, 2` by hand.
+- `matMul` reduces mod `MOD` after **every** product; values must be in `[0, MOD)` going in (no negatives).
+- Matrix order: `M · state`, not `state · M`. The first row of `M` is the new value.
+
+---
+
+## 6. Practice (Codeforces, easiest first)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [185A Plant](https://codeforces.com/problemset/problem/185/A) | 1300 | a 2-state transition, powered |
+| [450B Jzzhu and Sequences](https://codeforces.com/problemset/problem/450/B) | 1300 | recurrence (or notice the period 6) |
+| [222E Decoding Genome](https://codeforces.com/problemset/problem/222/E) | 1900 | letter-transition matrix, walks of length n |
+| [691E Xor-sequences](https://codeforces.com/problemset/problem/691/E) | 1900 | build an adjacency matrix, walk length k |
+| [1182E Product Oriented Recurrence](https://codeforces.com/problemset/problem/1182/E) | 2300 | exponents with a matrix mod p − 1 |

@@ -1,0 +1,24 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[ch/.style={cell, font=\ttfamily\bfseries, minimum width=9mm}]
+\node[head] at (-2.2,2.0) {A bitmask is a subset: \;bit $i$ = 1 \;$\Leftrightarrow$\; item $i$ is in the set};
+\node[lbl, anchor=east] at (-0.8,1.0) {bit};
+\node[lbl, anchor=east] at (-0.8,0.2) {\texttt{mask = 13}};
+\node[lbl, anchor=east] at (-0.8,-0.75) {item};
+\foreach \b/\v/\it/\c [count=\k from 0] in {3/1/D/green,2/1/C/green,1/0/B/gray,0/1/A/green} {
+  \node[lbl] at (\k*1.05,1.0) {\b};
+  \node[ch, col=\c] at (\k*1.05,0.2) {\v};
+  \node[font=\bfseries, text=\c D] at (\k*1.05,-0.75) {\it};
+}
+\node[note, anchor=west] at (4.6,0.3) {
+  $13 = 8 + 4 + 1$ \;$\Rightarrow$\; the set $\{A, C, D\}$\\[3pt]
+  \texttt{(mask >{}> i) \& 1} \;is item $i$ in?\\
+  \texttt{mask | (1 <{}< i)} \;add item $i$\\
+  \texttt{mask \& \textasciitilde(1 <{}< i)} \;remove item $i$\\
+  \texttt{\_\_builtin\_popcount(mask)} \;size of the set};
+\node[note, anchor=north west] at (-2.2,-1.4) {
+  All subsets of $n$ items: \texttt{for (mask = 0; mask < (1 <{}< n); mask++)} \;— $2^n$ of them, fine for $n \le 20$.\\
+  All submasks of \texttt{mask}: \texttt{for (sub = mask; sub > 0; sub = (sub - 1) \& mask)}. \;Over all masks that is $3^n$.};
+\end{tikzpicture}
+\end{document}

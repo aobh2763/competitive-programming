@@ -1,0 +1,23 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[bc/.style={rectangle, draw=grayD, fill=white, line width=0.9pt, minimum width=11mm, minimum height=10mm, inner sep=0pt, font=\large\bfseries}]
+\def\w{1.2}
+\node[head] at (-1.2,1.7) {A set stored in one integer: \;\texttt{mask = 11} \;$=\; 01011_2 \;=\;$ the set $\{0, 1, 3\}$};
+\foreach \b/\v/\pos in {4/0/0,3/1/1,2/0/2,1/1/3,0/1/4} {
+  \ifnum\v=1 \node[bc, col=green] at (\pos*\w,0) {1}; \else \node[bc, text=grayD] at (\pos*\w,0) {0}; \fi
+  \node[lbl] at (\pos*\w,0.85) {bit \b};
+  \node[lbl, font=\footnotesize] at (\pos*\w,-0.85) {item \b};
+}
+\node[note, anchor=west] at (5.2*\w,0.2) {\textcolor{greenD}{\textbf{1}} = item is in the set\\ \textcolor{muted}{0 = item is not in the set}};
+
+\begin{scope}[yshift=-2.6cm]
+\node[font=\bfseries, anchor=west] at (-1.2,0) {Every subset of $n$ items is a number from $0$ to $2^n - 1$, so \texttt{dp} can be a plain array indexed by the set.};
+\node[note, anchor=north west] at (-1.2,-0.55) {
+  \textbf{TSP step} \;\textcolor{muted}{(\texttt{dp[mask][v]} = shortest path visiting \texttt{mask}, standing at $v$)}\\[4pt]
+  \qquad standing at $v = 3$ having visited $\{0, 1, 3\}$ \;\textrightarrow\; walk to the unvisited $u = 2$:\\[2pt]
+  \qquad\texttt{dp[01011][3]} + \texttt{d[3][2]} \;\textrightarrow\; candidate for \texttt{dp[01111][2]}\\[4pt]
+  \textcolor{muted}{Masks only ever grow, so looping \texttt{mask} from $0$ upward visits every state after all states it comes from.}};
+\end{scope}
+\end{tikzpicture}
+\end{document}

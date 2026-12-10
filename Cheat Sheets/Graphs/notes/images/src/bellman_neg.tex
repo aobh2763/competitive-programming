@@ -1,0 +1,31 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[w/.style={font=\footnotesize\bfseries, fill=white, inner sep=1.5pt}]
+\node[head] at (-0.8,2.6) {Bellman-Ford: relax every edge, $n - 1$ times; a \textbf{negative cycle} keeps improving forever};
+\node[vtx, col=gray] (0) at (0,0) {0};
+\node[vtx, col=red] (1) at (3,1.3) {1};
+\node[vtx, col=red] (2) at (3,-1.3) {2};
+\node[vtx, col=red] (3) at (5.6,0) {3};
+\node[vtx, col=gray] (4) at (5.6,-2.2) {4};
+\draw[arr, grayD] (0) -- node[w] {4} (1);
+\draw[arr, grayD] (0) -- node[w] {5} (2);
+\draw[arr, redD] (1) -- node[w, text=redD] {$-3$} (2);
+\draw[arr, redD] (2) -- node[w, text=redD] {2} (3);
+\draw[arr, redD] (3) -- node[w, text=redD] {$-1$} (1);
+\node[font=\footnotesize\bfseries, text=redD] at (3.95,0) {sum $-2$};
+\node[pill, col=gray, text=ink] at (0,0.75) {0};
+\node[pill, col=red, text=redD] at (3,2.05) {$-\infty$};
+\node[pill, col=red, text=redD] at (3,-2.05) {$-\infty$};
+\node[pill, col=red, text=redD] at (5.6,0.75) {$-\infty$};
+\node[pill, col=gray, text=ink] at (6.35,-2.2) {INF};
+\node[note, anchor=north west] at (7.4,1.8) {
+  The cycle $1 \to 2 \to 3 \to 1$ costs $-3 + 2 - 1 = \mathbf{-2}$:\\
+  going around once more always makes the path cheaper.\\[6pt]
+  A shortest path without such a cycle has at most $n-1$ edges,\\
+  so $n - 1$ rounds are enough. Anything that still improves\\
+  in an extra round is on, or behind, a negative cycle:\\
+  \texttt{bellmanFord} marks it $-$\texttt{INF}.\\[6pt]
+  Node 4 cannot be reached at all: \texttt{INF}.};
+\end{tikzpicture}
+\end{document}

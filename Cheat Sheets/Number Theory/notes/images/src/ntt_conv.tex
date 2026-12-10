@@ -1,0 +1,19 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[pc/.style={rectangle, draw=grayD, fill=white, line width=0.8pt, minimum width=12mm, minimum height=10mm, inner sep=0pt, font=\bfseries}]
+\node[head] at (-1.4,1.9) {Polynomial product = every $a_i b_j$ goes to $c_{i+j}$ \;\textcolor{muted}{\normalfont $(1 + 2x + 3x^2)(4 + 5x)$}};
+\foreach \v [count=\i from 0] in {1,2,3} \node[font=\bfseries, text=blueD] at (\i*1.4,1.0) {$a_\i = \v$};
+\foreach \v [count=\j from 0] in {4,5} \node[font=\bfseries, text=orangeD, anchor=east] at (-0.8,-\j*1.15) {$b_\j = \v$};
+\foreach \i/\j/\v/\c in {0/0/4/blue, 1/0/8/green, 2/0/12/orange, 0/1/5/green, 1/1/10/orange, 2/1/15/purple}
+  \node[pc, col=\c] at (\i*1.4,-\j*1.15) {\v};
+\node[note, anchor=north west] at (4.4,1.2) {
+  Same colour = same $i + j$ = same power of $x$:\\[4pt]
+  \quad $c_0 = \textcolor{blueD}{4}$, \;$c_1 = \textcolor{greenD}{8 + 5} = 13$,\\
+  \quad $c_2 = \textcolor{orangeD}{12 + 10} = 22$, \;$c_3 = \textcolor{purpleD}{15}$.\\[6pt]
+  Doing every pair is $O(n \cdot m)$. NTT gets the same $c$\\
+  in $O((n + m) \log(n + m))$: \texttt{polyMultiply(a, b)}.\\[6pt]
+  \textcolor{muted}{Counting use: $a_i$ = ways to get $i$ from the first}\\
+  \textcolor{muted}{part, $b_j$ from the second; $c_k$ = ways to total $k$.}};
+\end{tikzpicture}
+\end{document}

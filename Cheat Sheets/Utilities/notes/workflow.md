@@ -1,52 +1,74 @@
-# Workflow: Compiling, Debugging, Local Setup
+# Workflow: Compiling, Running, Debugging
 
-Your setup (VS Code, g++ via MSYS2, CPH, C++17/20) works well. This is how to get the most out of it.
+> **In one sentence:** compile with warnings and debug checks while testing, compile like the judge when timing, and follow a fixed routine when the verdict is WA or TLE.
 
-## Compile commands
+---
 
-| Purpose            | Command                                                                       |
-|--------------------|-------------------------------------------------------------------------------|
-| Like the judge     | `g++ -std=c++17 -O2 sol.cpp -o sol`                                           |
-| Debug build        | `g++ -std=c++17 -g -Wall -Wextra -Wshadow -DLOCAL -D_GLIBCXX_DEBUG sol.cpp -o sol` |
-| With sanitizers    | add `-fsanitize=address,undefined` (Linux/WSL)                                |
-| Bigger stack       | add `-Wl,--stack=268435456` (Windows/MinGW; Codeforces gives a large stack)   |
+## 1. Compile commands
 
-What the flags do:
-- `-Wall -Wextra -Wshadow`: warnings that catch real bugs (unused or uninitialized variables, shadowed names, sign comparisons).
-- `-D_GLIBCXX_DEBUG`: makes `vector`, `string`, etc. check bounds and iterator validity, and crash with a message instead of silent corruption.
-- `-fsanitize=address,undefined`: catches out-of-bounds, use-after-free and signed overflow with a stack trace. **AddressSanitizer is generally not available for MinGW GCC on Windows**, so use it under Linux or WSL, and on Windows rely on `-D_GLIBCXX_DEBUG` (if the compiler rejects the sanitizer flags, just drop them).
-- `-DLOCAL`: enables the `dbg(...)` printer from `template.cpp`.
+| Purpose | Command |
+|---|---|
+| Like the judge | `g++ -std=c++17 -O2 sol.cpp -o sol` |
+| Debug build | `g++ -std=c++17 -g -Wall -Wextra -Wshadow -DLOCAL -D_GLIBCXX_DEBUG sol.cpp -o sol` |
+| Find crashes | add `-fsanitize=address,undefined` (Linux / WSL / macOS) |
+| Big stack (Windows) | add `-Wl,--stack=268435456` (Codeforces already has a large stack) |
 
-## Running with files
+What the flags catch:
+
+- `-Wall -Wextra -Wshadow`: uninitialised or unused variables, a local hiding a global (`n`!), signed/unsigned comparisons.
+- `-D_GLIBCXX_DEBUG`: `vector`/`string` check every index and crash with a message instead of corrupting memory.
+- `-fsanitize=address,undefined`: out-of-bounds, use-after-free, signed overflow, with the exact line. Not available with MinGW on Windows; use `_GLIBCXX_DEBUG` there.
+- `-DLOCAL`: turns on `dbg(...)` and the `#ifdef LOCAL` examples in these cheat sheets.
+
+---
+
+## 2. Running
+
+```bash
+./sol < in.txt
 ```
-sol.exe < in.txt > out.txt          (Windows)
-./sol < in.txt > out.txt            (Linux / MSYS2 bash)
+
+```bash
+./sol < in.txt > out.txt && diff out.txt expected.txt
 ```
-To time it in PowerShell: `Measure-Command { .\sol.exe < in.txt > out.txt }`.
 
-## CPH (Competitive Programming Helper) tips
-- In its settings, add `-DLOCAL` (and `-D_GLIBCXX_DEBUG` if you like) to the **C++ compilation arguments** so your debug printer and bounds checks run locally. The judge never sees those flags.
-- Add your own failing cases with "Add testcase". It keeps them next to the problem.
-
-## VS Code snippet for the template
-`File > Preferences > Configure Snippets > cpp`. Create an entry whose `body` is the lines of `template.cpp`:
+```bash
+time ./sol < big.txt > /dev/null
 ```
-{
-  "Contest template": {
-    "prefix": "tmpl",
-    "body": [ "#include <bits/stdc++.h>", "using namespace std;", "...rest of template.cpp, one string per line..." ]
-  }
-}
-```
-Typing `tmpl` then inserts the whole template.
 
-## When your solution is wrong: a routine
-1. Re-read the statement, check the constraints and edge cases (n = 1, empty, all equal, max values).
-2. Compile with the debug flags and run the samples. Warnings and `_GLIBCXX_DEBUG` often point straight at the bug.
-3. Add `dbg(...)` prints on small inputs and compare to what you computed by hand.
-4. If it is TLE, estimate the operation count, and check for `endl`, `vector` copies passed by value, and `O(n)` work inside loops.
+On Windows PowerShell: `Get-Content in.txt | .\sol.exe`, and `Measure-Command { ... }` to time it.
 
-## Pitfalls
-- A program that "works on my machine" but fails on the judge usually has **undefined behavior** (uninitialized variables, out-of-bounds, signed overflow). Debug flags and sanitizers exist to expose it.
-- Don't leave `-D_GLIBCXX_DEBUG` on when measuring speed. It makes containers much slower.
-- Windows and Linux differ: `long double`, `%lld` formats, stack size and `rand()` behave differently. Prefer `cin/cout` and `mt19937`.
+---
+
+## 3. Editor tips
+
+- **CPH (VS Code):** add `-DLOCAL` (and `-D_GLIBCXX_DEBUG`) to its C++ compile arguments; add your own failing cases with "Add testcase".
+- **Snippet for the template:** VS Code → *Configure Snippets* → `cpp.json`, one entry whose `body` is the lines of [template.cpp](../code/template.cpp), prefix `tmpl`.
+- **Reading these notes:** `glow --images notes/xxx.md` (or any Markdown viewer that shows images).
+
+---
+
+## 4. When the verdict is wrong: a routine
+
+**Wrong Answer**
+1. Re-read the statement: limits, 0/1-based, "print any", multiple test cases?
+2. Edge cases by hand: `n = 1`, all equal, sorted, reversed, maximum values (overflow!).
+3. Debug build + samples: warnings and `_GLIBCXX_DEBUG` often point straight at it.
+4. Still stuck → [stress test](stress.md) against a brute force.
+
+**Time Limit Exceeded**
+1. Count: `n` operations per test × number of tests. ~10⁸ simple operations per second.
+2. Look for `endl`, vectors passed by value, `s = s + c`, O(n) `erase`/`insert` in a loop, `memset` of a big array per test.
+3. Multi-test: is the work per test proportional to **that** test's `n`, not the max `n`?
+
+**Runtime Error**
+1. Debug build or sanitizers on the failing input.
+2. Usual causes: index `-1` or `n`, deep recursion (2·10⁵ nested calls), dividing by 0, `s.size() - 1` on an empty string.
+
+---
+
+## 5. Pitfalls
+
+- "Works on my machine" but not on the judge = **undefined behaviour** (uninitialised variable, out of bounds, overflow). The debug flags exist to expose it.
+- Don't time a `-D_GLIBCXX_DEBUG` build: it is many times slower.
+- Windows vs Linux: `long double` size, `%lld` printing and stack size differ. Prefer `cin`/`cout` and `mt19937`.

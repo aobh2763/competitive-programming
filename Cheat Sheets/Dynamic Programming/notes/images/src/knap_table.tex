@@ -1,0 +1,36 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[gc/.style={rectangle, draw=grayD, fill=white, line width=0.8pt, minimum width=10mm, minimum height=8mm, inner sep=0pt}]
+\def\w{1.05} \def\h{0.85}
+\node[head] at (-3.4,1.5) {0/1 knapsack, $W = 7$: \texttt{dp[i][c]} = best value using the first $i$ items with capacity $c$};
+
+\foreach \c in {0,...,7} \node[lbl, font=\footnotesize\bfseries] at (\c*\w,0.65) {\c};
+\node[lbl, anchor=east] at (-0.6,0.65) {capacity $c$};
+
+\foreach \i/\lab/\row in {0/{no items}/{0,0,0,0,0,0,0,0},
+                          1/{+ item (w 1, v 1)}/{0,1,1,1,1,1,1,1},
+                          2/{+ item (w 3, v 4)}/{0,1,1,4,5,5,5,5},
+                          3/{+ item (w 4, v 5)}/{0,1,1,4,5,6,6,9},
+                          4/{+ item (w 5, v 7)}/{0,1,1,4,5,7,8,9}} {
+  \node[note, anchor=east, font=\footnotesize] at (-0.6,-\i*\h) {\lab};
+  \foreach \v [count=\c from 0] in \row \node[gc] (t\i\c) at (\c*\w,-\i*\h) {\v};
+}
+\node[gc, col=gray] at (t27) {5};
+\node[gc, col=blue] at (t23) {4};
+\node[gc, col=green, line width=1.8pt, font=\bfseries] at (t37) {9};
+\node[gc, col=green, line width=1.8pt, font=\bfseries] at (t47) {9};
+\draw[arr, grayD] (t27.south) -- (t37.north);
+\draw[arr, blueD] (t23.south east) -- (t37.north west);
+
+\node[note, anchor=north west] at (8*\w-0.2,-1.0) {
+  \texttt{dp[3][7]} = max of\\[3pt]
+  \textcolor{muted}{\textbf{skip} item 3:} \texttt{dp[2][7]} = 5\\[2pt]
+  \textcolor{blueD}{\textbf{take} item 3:} \texttt{dp[2][7-4]} + 5 = 9\\[6pt]
+  \textbf{answer} \texttt{dp[4][7]} = \textcolor{greenD}{\textbf{9}}\\
+  \textcolor{muted}{(items of weight 3 and 4)}};
+
+\node[note, anchor=north west] at (-3.4,-4.4) {Every row only reads the row above it, so the code keeps \textbf{one row} and overwrites it in place
+  (that is why the capacity loop direction matters).};
+\end{tikzpicture}
+\end{document}

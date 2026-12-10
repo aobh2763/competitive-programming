@@ -1,82 +1,86 @@
-// Tree basics, all ITERATIVE (no recursion depth issues at n = 2e5+)
-// One pass (O(n)) gives: parent, depth, subtree size, tin/tout (Euler tour)
-// Diameter via two BFS passes: O(n)
-// Subtree of v = positions [tin[v], tout[v]) in the DFS order.
+// =====================================================================
+//  TREE BASICS — parent, depth, subtree size, Euler tour, diameter
+//  All O(n). Nodes are 0..n-1. Uses the usual global `adj` list.
+//
+//  HOW TO USE  (after filling adj)
+//    treeDfs(root);           // fills parent, depth, subSize, tin, tout, order
+//      parent[v]              //   -1 for the root
+//      depth[v]               //   root has depth 0
+//      subSize[v]             //   number of nodes in v's subtree (v included)
+//      tin[v], tout[v]        //   v's subtree = positions tin[v] .. tout[v]
+//      order[p]               //   the node visited p-th   (order[tin[v]] == v)
+//    isAncestor(u, v);        // is u above v (or u == v)?        O(1)
+//    bfsDist(src);            // vector of distances (in edges) from src
+//    treeDiameter();          // longest path length in edges
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
 
-struct Tree {
-    int n;
-    vector<vector<int>> adj;
-    vector<int> par, depth, sz, tin, tout, order;
+// --- your solution already has these (don't copy twice) ---
+int n;
+vector<vector<int>> adj;   // adj[v] = neighbours of v
 
-    // Empty tree with n nodes (0-indexed).
-    Tree(int n) : n(n), adj(n) {}
+// ======================= COPY FROM HERE =======================
+vector<int> parent, depth, subSize, tin, tout, order;
 
-    // Add an undirected edge u - v.
-    void add_edge(int u, int v) { adj[u].push_back(v); adj[v].push_back(u); }
-
-    // Iterative DFS from root. Fills par, depth, sz, tin, tout, order. O(n)
-    // order[i] = node visited i-th; tout[v] = one past the last tin in v's subtree.
-    void dfs(int root = 0) {
-        par.assign(n, -1); depth.assign(n, 0); sz.assign(n, 1);
-        tin.assign(n, 0); tout.assign(n, 0); order.clear();
-        vector<int> st = {root}, it(n, 0);
-        par[root] = -1;
-        tin[root] = 0; order.push_back(root);
-        while (!st.empty()) {
-            int v = st.back();
-            if (it[v] < (int)adj[v].size()) {
-                int u = adj[v][it[v]++];
-                if (u == par[v]) continue;
-                par[u] = v;
-                depth[u] = depth[v] + 1;
-                tin[u] = order.size();
-                order.push_back(u);
-                st.push_back(u);
-            } else {
-                tout[v] = order.size();
-                if (par[v] != -1) sz[par[v]] += sz[v];
-                st.pop_back();
-            }
-        }
+void treeDfsRec(int v, int p) {
+    parent[v] = p;
+    tin[v] = order.size();          // I am the tin[v]-th node visited
+    order.push_back(v);
+    subSize[v] = 1;
+    for (int u : adj[v]) {
+        if (u == p) continue;       // don't walk back up
+        depth[u] = depth[v] + 1;
+        treeDfsRec(u, v);
+        subSize[v] += subSize[u];
     }
+    tout[v] = order.size() - 1;     // last position used by my subtree
+}
 
-    // BFS from src. Returns (farthest node, its distance in edges). O(n)
-    pair<int, int> farthest(int src) {
-        vector<int> d(n, -1);
-        queue<int> q;
-        q.push(src); d[src] = 0;
-        int best = src;
-        while (!q.empty()) {
-            int v = q.front(); q.pop();
-            if (d[v] > d[best]) best = v;
-            for (int u : adj[v]) if (d[u] < 0) { d[u] = d[v] + 1; q.push(u); }
-        }
-        return {best, d[best]};
-    }
+void treeDfs(int root) {
+    int N = adj.size();
+    parent.assign(N, -1); depth.assign(N, 0); subSize.assign(N, 0);
+    tin.assign(N, 0); tout.assign(N, 0); order.clear();
+    treeDfsRec(root, -1);
+}
 
-    // Tree diameter in edges: BFS to the farthest node a, then BFS from a. O(n)
-    // (For weighted trees, swap BFS for a DFS that sums weights.)
-    int diameter() {
-        int a = farthest(0).first;
-        return farthest(a).second;
-    }
+bool isAncestor(int u, int v) { return tin[u] <= tin[v] && tout[v] <= tout[u]; }
 
-    // True if u is an ancestor of v (or u == v). Needs dfs() first. O(1)
-    bool is_ancestor(int u, int v) {
-        return tin[u] <= tin[v] && tout[v] <= tout[u];
+vector<int> bfsDist(int src) {
+    vector<int> d(adj.size(), -1);
+    queue<int> q;
+    d[src] = 0; q.push(src);
+    while (!q.empty()) {
+        int v = q.front(); q.pop();
+        for (int u : adj[v]) if (d[u] == -1) { d[u] = d[v] + 1; q.push(u); }
     }
-};
+    return d;
+}
+
+// Trick: the farthest node from ANY node is one end of a diameter.
+int treeDiameter() {
+    vector<int> d = bfsDist(0);
+    int a = max_element(d.begin(), d.end()) - d.begin();    // one end
+    vector<int> d2 = bfsDist(a);
+    return *max_element(d2.begin(), d2.end());              // distance to other end
+}
+// ======================= COPY UNTIL HERE ======================
 
 #ifdef LOCAL
 int main() {
-    Tree t(6);
-    t.add_edge(0, 1); t.add_edge(0, 2); t.add_edge(1, 3);
-    t.add_edge(1, 4); t.add_edge(4, 5);
-    t.dfs(0);
-    cout << t.sz[1] << "\n";                // 4
-    cout << t.diameter() << "\n";           // 4 (2-0-1-4-5)
-    cout << t.is_ancestor(1, 5) << "\n";    // 1
+    //  The tree used in this example (root 0):
+    //    0 ── 1 ── 3
+    //    │    └─── 4 ── 5
+    //    └── 2
+    n = 6;
+    adj.assign(n, {});
+    int edges[5][2] = {{0, 1}, {0, 2}, {1, 3}, {1, 4}, {4, 5}};
+    for (auto& e : edges) { adj[e[0]].push_back(e[1]); adj[e[1]].push_back(e[0]); }
+
+    treeDfs(0);
+    cout << subSize[1] << "\n";          // 4  (1,3,4,5)
+    cout << depth[5] << "\n";            // 3
+    cout << isAncestor(1, 5) << "\n";    // 1
+    cout << treeDiameter() << "\n";      // 4  (2-0-1-4-5)
 }
 #endif

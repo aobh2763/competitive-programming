@@ -1,0 +1,21 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[
+  stp/.style={rectangle, rounded corners=6pt, line width=1.1pt, minimum width=37mm, minimum height=12mm, align=center, font=\bfseries},
+  ex/.style={rectangle, rounded corners=4pt, draw=grayD, fill=white, line width=0.8pt, text width=35mm, align=left, font=\footnotesize, inner sep=5pt, anchor=north},
+]
+\node[head] at (-2.1,1.3) {The 5 questions of every DP \;\textcolor{muted}{\normalfont example: ways to climb $n$ stairs taking 1 or 2 steps}};
+\foreach \k/\c/\t/\e in {
+  0/blue/{1. State}/{What does one cell mean?\\[3pt]\texttt{dp[i]} = number of ways to stand on step $i$},
+  1/green/{2. Transition}/{How is a cell built from smaller ones?\\[3pt]\texttt{dp[i] = dp[i-1] + dp[i-2]}\\ \textcolor{muted}{(the last jump was 1 or 2)}},
+  2/orange/{3. Base case}/{Which cells are known without work?\\[3pt]\texttt{dp[0] = 1}\\ \textcolor{muted}{(at the bottom, one way)}},
+  3/purple/{4. Order}/{In which order do I fill cells, so that inputs are ready?\\[3pt]$i = 1, 2, \dots, n$},
+  4/red/{5. Answer}/{Which cell is the final answer?\\[3pt]\texttt{dp[n]}}}
+{
+  \node[stp, col=\c] (s\k) at (\k*4.3,0) {\t};
+  \node[ex] at (\k*4.3,-0.85) {\e};
+}
+\foreach \a/\b in {0/1,1/2,2/3,3/4} \draw[arr, grayD] (s\a.east) -- (s\b.west);
+\end{tikzpicture}
+\end{document}

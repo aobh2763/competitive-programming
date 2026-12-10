@@ -1,0 +1,23 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[bar/.style={draw=blueD, fill=blueF, line width=1pt}]
+\node[head] at (-0.6,4.6) {Next greater element with a stack: \;\texttt{a = \{2, 1, 5, 3, 4\}}};
+\foreach \v/\c [count=\i from 0] in {2/blue,1/blue,5/orange,3/gray,4/gray} {
+  \draw[line width=1pt, draw=\c D, fill=\c F] (\i*1.2-0.4,0) rectangle (\i*1.2+0.4,\v*0.6);
+  \node[font=\bfseries] at (\i*1.2,\v*0.6+0.3) {\v};
+  \node[lbl] at (\i*1.2,-0.35) {\i};
+}
+\draw[arr, orangeD] (0,1.8) to[bend left=30] node[above left, font=\scriptsize, text=orangeD] {both get answer 2} (1.75,2.9);
+\draw[arr, orangeD] (1.2,1.2) to[bend left=20] (1.75,2.4);
+\node[note, anchor=west] at (6.6,2.4) {
+  Walk left to right. The stack holds indices still\\
+  \textbf{waiting} for a bigger element (values decreasing).\\[4pt]
+  At $i = 2$ (\texttt{5}): it is bigger than the waiting\\
+  \texttt{1} and \texttt{2}, so both get answer 2 and leave.\\[4pt]
+  At $i = 4$ (\texttt{4}): answers \texttt{3} (index 3). \texttt{5} and \texttt{4}\\
+  never find a bigger one: answer $n = 5$.\\[4pt]
+  \textcolor{muted}{Each index is pushed and popped once: O($n$).}};
+\node[lbl, anchor=west] at (-0.6,-1.0) {\texttt{nextGreater(a) = \{2, 2, 5, 4, 5\}}};
+\end{tikzpicture}
+\end{document}

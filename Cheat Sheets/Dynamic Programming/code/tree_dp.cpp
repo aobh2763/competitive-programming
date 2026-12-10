@@ -1,91 +1,120 @@
-// DP on trees (iterative, safe for n = 2e5 chains): root the tree, process nodes children-first.
-//  subtree sizes, maximum weight independent set, diameter, and REROOTING
-//  (sum of distances from every node to all others in O(n)).
-// Idea: dp[v] depends only on dp of v's children, so go through BFS order BACKWARDS.
+// =====================================================================
+//  TREE DP & REROOTING
+//  dp[v] is built from the dp of v's CHILDREN, so we process children before parents.
+//  Nodes 0..n-1, uses the usual global `adj`.
+//
+//  HOW TO USE  (after filling adj)
+//    tdpRoot(root);                 // fills tdpParent, tdpOrder (BFS order), tdpSize
+//    maxIndependentSet(w);          // max weight of chosen nodes, no two adjacent
+//    treeDiameterDP();              // longest path, in edges
+//    sumOfDistances();              // ans[v] = sum of distances from v to all nodes,
+//                                   //   for EVERY v (rerooting), O(n)
+//
+//  The trick for "children before parents" without recursion:
+//    tdpOrder is the BFS order (parents before children), so walking it BACKWARDS
+//    visits every child before its parent.
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
 
-struct TreeDP {
-    int n;
-    vector<vector<int>> adj;
-    vector<int> par, order, sz;     // order = BFS order from the root (parents first)
+// --- your solution already has these (don't copy twice) ---
+int n;
+vector<vector<int>> adj;
 
-    // Tree with n nodes (0-indexed).
-    TreeDP(int n) : n(n), adj(n) {}
+// ======================= COPY FROM HERE =======================
+vector<int> tdpParent, tdpOrder, tdpSize;
 
-    // Add an undirected edge u - v.
-    void add_edge(int u, int v) { adj[u].push_back(v); adj[v].push_back(u); }
-
-    // Root the tree: fills par, order (BFS order) and subtree sizes. O(n)
-    void root(int r = 0) {
-        par.assign(n, -1); order.clear(); sz.assign(n, 1);
-        order.push_back(r);
-        for (int i = 0; i < (int)order.size(); i++) {
-            int v = order[i];
-            for (int u : adj[v]) if (u != par[v]) { par[u] = v; order.push_back(u); }
-        }
-        for (int i = n - 1; i > 0; i--) sz[par[order[i]]] += sz[order[i]];
+void tdpRoot(int root) {
+    int N = adj.size();
+    tdpParent.assign(N, -1); tdpSize.assign(N, 1); tdpOrder.clear();
+    tdpOrder.push_back(root);
+    for (int i = 0; i < (int)tdpOrder.size(); i++) {      // BFS
+        int v = tdpOrder[i];
+        for (int u : adj[v])
+            if (u != tdpParent[v]) { tdpParent[u] = v; tdpOrder.push_back(u); }
     }
+    for (int i = N - 1; i > 0; i--)                       // backwards: children first
+        tdpSize[tdpParent[tdpOrder[i]]] += tdpSize[tdpOrder[i]];
+}
 
-    // Maximum total weight of a set of nodes with no two ADJACENT (weights >= 0). O(n)
-    // dp0[v] = best in v's subtree if v is NOT chosen, dp1[v] = best if v IS chosen.
-    ll max_independent_set(const vector<ll>& w) {
-        vector<ll> dp0(n, 0), dp1(n, 0);
-        for (int i = n - 1; i >= 0; i--) {
-            int v = order[i];
-            dp1[v] += w[v];                                   // children already added their part
-            if (par[v] != -1) {
-                dp0[par[v]] += max(dp0[v], dp1[v]);           // parent not chosen: child free
-                dp1[par[v]] += dp0[v];                        // parent chosen: child must not be
-            }
+// state:      no[v]  = best in v's subtree if v is NOT chosen
+//             yes[v] = best in v's subtree if v IS chosen
+// transition: no[v]  = sum over children c of max(no[c], yes[c])   (children are free)
+//             yes[v] = w[v] + sum over children c of no[c]         (children must not be chosen)
+// answer:     max(no[root], yes[root])                             O(n)
+ll maxIndependentSet(const vector<ll>& w) {
+    int N = adj.size();
+    vector<ll> no(N, 0), yes(N, 0);
+    for (int i = N - 1; i >= 0; i--) {
+        int v = tdpOrder[i];
+        yes[v] += w[v];
+        int p = tdpParent[v];
+        if (p != -1) {                       // give my answer to my parent
+            no[p] += max(no[v], yes[v]);
+            yes[p] += no[v];
         }
-        return max(dp0[order[0]], dp1[order[0]]);
     }
+    int r = tdpOrder[0];
+    return max(no[r], yes[r]);
+}
 
-    // Diameter in edges. down[v] = longest downward path from v; combine the two best children.
-    int diameter() {
-        vector<int> down(n, 0);
-        int best = 0;
-        for (int i = n - 1; i >= 0; i--) {
-            int v = order[i], top1 = 0, top2 = 0;
-            for (int u : adj[v]) if (u != par[v]) {
-                int d = down[u] + 1;
-                if (d > top1) { top2 = top1; top1 = d; } else if (d > top2) top2 = d;
-            }
-            down[v] = top1;
-            best = max(best, top1 + top2);
+// down[v] = longest path going DOWN from v. The longest path whose highest node is v uses
+// v's two best children: best1 + best2.                              O(n)
+int treeDiameterDP() {
+    int N = adj.size(), best = 0;
+    vector<int> down(N, 0);
+    for (int i = N - 1; i >= 0; i--) {
+        int v = tdpOrder[i], best1 = 0, best2 = 0;
+        for (int u : adj[v]) {
+            if (u == tdpParent[v]) continue;
+            int d = down[u] + 1;
+            if (d > best1) { best2 = best1; best1 = d; }
+            else if (d > best2) best2 = d;
         }
-        return best;
+        down[v] = best1;
+        best = max(best, best1 + best2);
     }
+    return best;
+}
 
-    // REROOTING: ans[v] = sum of distances from v to every other node, for ALL v, in O(n).
-    // Pass 1 (bottom-up): down[v] = sum of distances from v to nodes in its subtree.
-    // Pass 2 (top-down): moving the root from v to child c brings sz[c] nodes one step
-    // closer and pushes the other n - sz[c] nodes one step farther.
-    vector<ll> sum_of_distances() {
-        vector<ll> down(n, 0), ans(n, 0);
-        for (int i = n - 1; i > 0; i--) {
-            int v = order[i];
-            down[par[v]] += down[v] + sz[v];
-        }
-        ans[order[0]] = down[order[0]];
-        for (int i = 1; i < n; i++) {
-            int v = order[i];
-            ans[v] = ans[par[v]] - sz[v] + (n - sz[v]);
-        }
-        return ans;
+// REROOTING.
+// Pass 1 (children first): down[v] = sum of distances from v to the nodes of its subtree
+//                          = sum over children c of (down[c] + size[c])
+// Pass 2 (parents first):  moving the root from p to its child v makes size[v] nodes one step
+//                          CLOSER and the other N - size[v] nodes one step FARTHER:
+//                          ans[v] = ans[p] - size[v] + (N - size[v])              O(n)
+vector<ll> sumOfDistances() {
+    int N = adj.size();
+    vector<ll> down(N, 0), ans(N, 0);
+    for (int i = N - 1; i > 0; i--) {
+        int v = tdpOrder[i];
+        down[tdpParent[v]] += down[v] + tdpSize[v];
     }
-};
+    ans[tdpOrder[0]] = down[tdpOrder[0]];
+    for (int i = 1; i < N; i++) {
+        int v = tdpOrder[i];
+        ans[v] = ans[tdpParent[v]] - tdpSize[v] + (N - tdpSize[v]);
+    }
+    return ans;
+}
+// ======================= COPY UNTIL HERE ======================
 
 #ifdef LOCAL
 int main() {
-    TreeDP t(5);
-    t.add_edge(0, 1); t.add_edge(0, 2); t.add_edge(1, 3); t.add_edge(1, 4);
-    t.root(0);
-    cout << t.sz[1] << " " << t.diameter() << "\n";                // 3 3
-    cout << t.max_independent_set({1, 2, 3, 4, 5}) << "\n";        // 12 (nodes 2, 3, 4)
-    auto d = t.sum_of_distances();
-    cout << d[0] << " " << d[1] << " " << d[3] << "\n";            // 6 5 8
+    //  The tree used in this example (root 0):
+    //    0 ── 1 ── 3
+    //    │    └─── 4
+    //    └── 2
+    n = 5;
+    adj.assign(n, {});
+    int edges[4][2] = {{0, 1}, {0, 2}, {1, 3}, {1, 4}};
+    for (auto& e : edges) { adj[e[0]].push_back(e[1]); adj[e[1]].push_back(e[0]); }
+
+    tdpRoot(0);
+    cout << tdpSize[1] << " " << treeDiameterDP() << "\n";          // 3 3
+    cout << maxIndependentSet({1, 2, 3, 4, 5}) << "\n";             // 12 (nodes 2, 3, 4)
+    vector<ll> d = sumOfDistances();
+    cout << d[0] << " " << d[1] << " " << d[3] << "\n";             // 6 5 8
 }
 #endif

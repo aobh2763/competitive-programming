@@ -1,0 +1,22 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[bx/.style={sbox, minimum width=26mm, font=\small}]
+\node[head] at (-1.6,2.3) {Stress testing: let the computer find the failing test for you};
+\node[bx, col=purple] (gen) at (0,0) {\texttt{gen i}\\[-1pt]\scriptsize small random input};
+\node[bx, col=gray, minimum width=18mm] (in) at (3.6,0) {\texttt{in.txt}};
+\node[bx, col=blue] (sol) at (7.0,1.0) {\texttt{sol}\\[-1pt]\scriptsize your fast code};
+\node[bx, col=green] (brute) at (7.0,-1.0) {\texttt{brute}\\[-1pt]\scriptsize slow, surely right};
+\node[bx, col=orange, minimum width=20mm] (cmp) at (10.6,0) {same\\output?};
+\draw[arr, ink] (gen) -- (in);
+\draw[arr, ink] (in) -- (sol);
+\draw[arr, ink] (in) -- (brute);
+\draw[arr, ink] (sol) -- (cmp);
+\draw[arr, ink] (brute) -- (cmp);
+\draw[arr, greenD] (cmp.south) -- ++(0,-1.9) -| node[pos=0.25, below, font=\scriptsize\bfseries, text=greenD] {yes: next $i$} (gen.south);
+\draw[arr, redD] (cmp.east) -- ++(1.2,0) node[right, font=\scriptsize\bfseries, text=redD, align=left] {no: print\\\texttt{in.txt}, stop};
+\node[note, anchor=north west] at (-1.6,-3.1) {
+  Keep the tests \textbf{tiny} ($n \le 6$, values $\le 10$): the first failure is then small enough to trace by hand.\\
+  \textcolor{muted}{\texttt{./stress.sh 1000} \;compiles all three and runs 1000 rounds.}};
+\end{tikzpicture}
+\end{document}

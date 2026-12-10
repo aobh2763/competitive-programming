@@ -1,43 +1,76 @@
-# Policy-Based Data Structures (pb_ds)
+# Ordered Set (pb_ds)
 
-**File:** `pbds.cpp`
+**Code:** [`pbds.cpp`](../code/pbds.cpp)
 
-## What it does
-- `ordered_set<T>`: a balanced tree set with `find_by_order(k)` (k-th smallest, 0-based) and `order_of_key(x)` (how many elements are smaller than `x`).
-- `ordered_multiset`: the multiset version (pairs of value and unique id).
-- `ordered_map<K, V>`: the same for maps.
-- `fast_map`: `gp_hash_table`, a faster `unordered_map`.
+> **In one sentence:** a GCC-only `set` that also answers "what is the k-th smallest?" and "how many elements are smaller than x?" in O(log n), while you insert and erase.
 
-## Use it when
-- You need the **k-th smallest** in a set that changes (insert and erase).
-- You need the **rank** of a value in a dynamic set (count how many are smaller).
-- "Count inversions online", sliding-window median, "k-th element after removals".
-- You prefer not to write a Fenwick tree with coordinate compression (it is simpler, but slower).
+---
 
-## Complexity
-All O(log n), with a larger constant than `std::set`.
+## 1. When do I reach for it?
 
-## Usage
+- *"After each insertion, print the median / k-th smallest"*.
+- *"For each i, how many earlier elements are smaller (or bigger) than a[i]?"* (inversion-style counting).
+- When a [Fenwick tree](../../Trees/notes/fenwick.md) would need coordinate compression and you'd rather not.
+
+---
+
+## 2. The idea
+
+It is a balanced binary search tree where every node also remembers its subtree size. Walking
+down, you can tell how many elements are to the left, which gives both the rank of a value and the
+value at a rank.
+
+---
+
+## 3. How to use it
+
+| Call | Meaning | Time |
+|---|---|---|
+| `ordered_set s;` | a `set<ll>` (distinct values) | — |
+| `s.insert(x)`, `s.erase(x)`, `s.count(x)`, `s.lower_bound(x)` | as in `std::set` | O(log n) |
+| `*s.find_by_order(k)` | k-th smallest, **0-based** | O(log n) |
+| `s.order_of_key(x)` | number of elements `< x` | O(log n) |
+| `ordered_multiset ms;` | duplicates allowed: store `{value, uniqueId}` | O(log n) |
+| `gp_hash_table<ll, int, custom_hash>` | faster `unordered_map` | O(1) avg |
+
+```cpp
+int main() {                                    // inversions: for each a[i], earlier elements > a[i]
+    int n; cin >> n;
+    ordered_multiset ms; int uid = 0;
+    ll inv = 0;
+    for (int i = 0; i < n; i++) {
+        ll x; cin >> x;
+        inv += ms.size() - ms.order_of_key({x, INT_MAX});   // elements with value > x
+        ms.insert({x, uid++});
+    }
+    cout << inv << "\n";
+}
 ```
-ordered_set<int> s;
-s.insert(5); s.insert(1); s.insert(9);
-*s.find_by_order(1);      // 5  (the 2nd smallest)
-s.order_of_key(9);        // 2  (1 and 5 are smaller)
-```
 
-## The multiset trick
-Plain `ordered_set` removes duplicates. Store `(value, id)` with a fresh `id` per insertion:
-```
-ordered_multiset ms; int id = 0;
-ms.insert({x, id++});
-ms.order_of_key({x, -1});                  // count of elements < x
-ms.erase(ms.lower_bound({x, -1}));         // erase ONE copy of x
-```
+---
 
-## Pitfalls
-- It is **GCC-only** (`<ext/pb_ds/...>`). It works on Codeforces and with MSYS2 g++, not on MSVC.
-- `find_by_order(k)` with `k >= size` returns `end()`. Dereferencing it is undefined.
-- `order_of_key` counts **strictly smaller** elements.
-- Erasing by value from a multiset version removes nothing (keys are pairs). Use the `lower_bound` pattern above.
-- `gp_hash_table` has no `reserve` and is vulnerable to anti-hash tests with its default hash. Use a custom hash on hackable judges.
-- Don't use it just to get a sorted set. `std::set` is faster and simpler for that.
+## 4. Tricks
+
+- **Median of a growing multiset:** `ms.find_by_order((ms.size() − 1) / 2)->first`.
+- **Count in a value range `[a, b]`:** `order_of_key(b + 1) − order_of_key(a)` (multiset: `{b, INT_MAX}` and `{a, −1}`).
+- **Elements ≤ x in a multiset:** `ms.order_of_key({x, INT_MAX})`.
+
+---
+
+## 5. Pitfalls
+
+- `find_by_order(k)` with `k ≥ size()` returns `end()`; dereferencing it is undefined.
+- Plain `ordered_set` **drops duplicates**. Use the pair version.
+- Erasing from the multiset: `ms.lower_bound({x, -1})` may be `end()` or a different value if `x` isn't there; check first.
+- About 2–3× slower than `std::set`. With 10⁶ operations and a tight limit, prefer a Fenwick tree.
+- Only GCC (Codeforces is fine; MSVC isn't).
+
+---
+
+## 6. Practice (Codeforces, easiest first)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [1676H2 Maximum Crossings (Hard)](https://codeforces.com/problemset/problem/1676/H2) | 1500 | count earlier elements ≥ a[i] |
+| [459D Pashmak and Parmida's problem](https://codeforces.com/problemset/problem/459/D) | 1800 | prefix/suffix counts, then rank queries |
+| [61E Enemy is weak](https://codeforces.com/problemset/problem/61/E) | 1900 | bigger-before × smaller-after for each i |

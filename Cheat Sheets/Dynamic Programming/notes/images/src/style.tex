@@ -1,0 +1,41 @@
+% Shared look for every figure in notes/images.  Included by each figure with \input{style}.
+\usepackage{unicode-math}
+\usepackage[sfdefault,lining]{FiraSans}
+\usepackage[scale=0.92,lining]{FiraMono}
+\setmathfont{FiraMath-Regular.otf}
+\setmathrm{FiraSans-Regular.otf}[BoldFont=FiraSans-Bold.otf]
+\setoperatorfont\mathrm
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds,decorations.pathreplacing,shapes.misc}
+
+% palette: <name>F = soft fill, <name>D = strong outline / text
+\definecolor{ink}{HTML}{1F2937}
+\definecolor{muted}{HTML}{6B7280}
+\definecolor{blueF}{HTML}{DBEAFE}   \definecolor{blueD}{HTML}{2563EB}
+\definecolor{greenF}{HTML}{DCFCE7}  \definecolor{greenD}{HTML}{16A34A}
+\definecolor{orangeF}{HTML}{FFEDD5} \definecolor{orangeD}{HTML}{EA580C}
+\definecolor{purpleF}{HTML}{EDE9FE} \definecolor{purpleD}{HTML}{7C3AED}
+\definecolor{redF}{HTML}{FEE2E2}    \definecolor{redD}{HTML}{DC2626}
+\definecolor{grayF}{HTML}{F3F4F6}   \definecolor{grayD}{HTML}{9CA3AF}
+\definecolor{yellowF}{HTML}{FEF3C7} \definecolor{yellowD}{HTML}{D97706}
+
+\pagecolor{white}
+\color{ink}
+
+\tikzset{
+  col/.style={draw=#1D, fill=#1F},
+  vtx/.style={circle, col=blue, line width=1.1pt, minimum size=8.5mm, inner sep=0pt, font=\bfseries},
+  sbox/.style={rectangle, rounded corners=4pt, col=blue, line width=1.1pt, minimum width=17mm,
+               minimum height=11mm, align=center, inner sep=3pt},
+  cell/.style={rectangle, draw=grayD, fill=white, line width=0.9pt, minimum width=9.5mm,
+               minimum height=8.5mm, inner sep=0pt},
+  lbl/.style={font=\footnotesize, text=muted},
+  head/.style={font=\bfseries, text=ink, anchor=west},
+  note/.style={font=\small, text=ink, align=left, anchor=west},
+  tedge/.style={line width=1.4pt, draw=grayD},
+  arr/.style={-{Stealth[length=3mm,width=2.4mm]}, line width=1.2pt},
+  pill/.style={rounded rectangle, col=purple, line width=0.9pt, font=\scriptsize\bfseries,
+               inner xsep=4pt, inner ysep=2pt, text=purpleD},
+  badge/.style={circle, fill=#1D, text=white, font=\scriptsize\bfseries, inner sep=0pt, minimum size=4.6mm},
+}

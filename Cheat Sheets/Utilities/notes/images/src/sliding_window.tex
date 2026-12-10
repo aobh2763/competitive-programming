@@ -1,0 +1,21 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[ch/.style={cell, font=\bfseries, minimum width=9mm}]
+\node[head] at (-1.6,1.7) {Sliding window maximum, $k = 3$: \;keep a deque of “still possible” maxima};
+\foreach \v/\c [count=\i from 0] in {1/gray,3/gray,-1/gray,-3/blue,5/blue,3/blue,6/gray,7/gray} {
+  \node[lbl] at (\i*1.05,0.8) {\i};
+  \node[ch, col=\c] at (\i*1.05,0) {\v};
+}
+\draw[blueD, line width=1.6pt, rounded corners=3pt] (3*1.05-0.55,-0.55) rectangle (5*1.05+0.55,0.55);
+\node[font=\scriptsize\bfseries, text=blueD] at (4*1.05,-0.85) {window $[3, 5]$};
+\node[font=\small, anchor=west] at (9.0,0.2) {deque (indices): \;};
+\node[ch, col=orange, minimum width=8mm] at (11.8,0.2) {4};
+\node[ch, col=orange, minimum width=8mm] at (12.7,0.2) {5};
+\node[lbl] at (11.8,-0.5) {front = max};
+\node[note, anchor=north west] at (-1.6,-1.4) {
+  Values in the deque decrease from front to back. A new element removes every smaller one from the back:\\
+  they are older \emph{and} smaller, so they can never be a maximum again (\texttt{-3} left when \texttt{5} came).\\
+  The front leaves when it falls out of the window. \;Output: \texttt{3 3 5 5 6 7}. \;Each index enters and leaves once: O($n$).};
+\end{tikzpicture}
+\end{document}

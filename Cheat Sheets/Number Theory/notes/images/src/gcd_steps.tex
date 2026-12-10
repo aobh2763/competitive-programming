@@ -1,0 +1,21 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\node[head] at (-0.4,1.4) {Euclid: \;$\gcd(a, b) = \gcd(b,\ a \bmod b)$ \;\textcolor{muted}{\normalfont (a common divisor of $a$, $b$ also divides $a - qb$)}};
+\foreach \r/\a/\b/\q/\m/\x/\y in {0/84/36/2/12/1/-2, 1/36/12/3/0/0/1, 2/12/0/-/-/1/0} {
+  \node[font=\ttfamily] at (0.6,-\r*0.75) {\a};
+  \node[font=\ttfamily] at (1.8,-\r*0.75) {\b};
+  \node[font=\ttfamily] at (3.4,-\r*0.75) {\m};
+  \node[font=\ttfamily, text=orangeD] at (5.6,-\r*0.75) {\x};
+  \node[font=\ttfamily, text=orangeD] at (6.8,-\r*0.75) {\y};
+}
+\foreach \x/\t in {0.6/a, 1.8/b, 3.4/{a mod b}, 5.6/x, 6.8/y} \node[font=\footnotesize\bfseries, text=muted] at (\x,0.6) {\t};
+\draw[arr, blueD] (-0.2,0) -- (-0.2,-1.5) node[midway, left, font=\footnotesize, text=blueD] {down};
+\draw[arr, orangeD] (7.6,-1.5) -- (7.6,0) node[midway, right, font=\footnotesize, text=orangeD] {back up};
+\node[note, anchor=north west] at (-0.4,-2.1) {
+  Going \textcolor{blueD}{\textbf{down}}: replace $(a, b)$ by $(b, a \bmod b)$ until $b = 0$. \;The last $a$ is the gcd: \textbf{12}.\\[3pt]
+  Going \textcolor{orangeD}{\textbf{back up}} (\texttt{extGcd}): from $x_1, y_1$ of the row below, \;$x = y_1$, \;$y = x_1 - \lfloor a / b \rfloor \cdot y_1$.\\[3pt]
+  Top row: \;$84 \cdot 1 + 36 \cdot (-2) = 12$. \;When the gcd is 1, $x$ is the inverse of $a$ mod $b$.};
+\end{tikzpicture}
+\end{document}

@@ -1,6 +1,15 @@
-**Competitive Programming Cheat Sheets**
+# Competitive Programming Cheat Sheets
 
-Every topic below comes as a pair of files: a `.cpp` file with code you can copy into a contest, and a `.md` file that explains **when to use it, how fast it is, and which mistakes to avoid**. Each section folder also has its own `README.md` with a "which tool do I need?" table.
+Every topic comes as a pair of files: a `.cpp` file with **plain functions you paste into your solution**, and a `.md` note that explains **when to use it, how it works (with pictures), how to call it, tricks, pitfalls, and Codeforces practice problems** from easiest to hardest. Each section folder also has its own `README.md` with a "which tool do I need?" picture and table.
+
+How the code files are written (the same in every section):
+
+- Each file is one `COPY FROM HERE` / `COPY UNTIL HERE` block, or several independent `// ===== name =====` blocks: copy only what you need.
+- Global vectors and free functions, no classes or templates to learn. Names carry the topic (`dsuFind`, `dijkstra`, `nCr`, `kmpSearch`), so blocks from different files don't clash.
+- Things your solution probably already has (`MOD`, `power`, `adj`) are listed under *"don't copy twice"*.
+- 0-based indices. Each file has a small example `main` inside `#ifdef LOCAL` (compile with `-DLOCAL`), most with a brute-force check.
+
+The pictures are PNGs in each section's `notes/images/` (made with LaTeX/TikZ from `notes/images/src/`). Read the notes with `glow --images` or any Markdown viewer that shows images.
 
 Folder layout: every section has a `code` folder (the `.cpp` files and scripts) and a `notes` folder (the `.md` explanations).
 
@@ -15,13 +24,12 @@ Cheat Sheets/
 ├── Number Theory/     (code, notes)
 ├── Dynamic Programming/ (code, notes)
 ├── Strings/           (code, notes)
-├── Algorithms/        (code, notes)
 └── Utilities/         (code, notes)
 ```
 
 These sheets help you **recall** things you already understand. If a topic is new, first read its `.md` note, trace the idea by hand on a tiny example, then try to write it yourself, and only then compare with the code here.
 
-A good order for beginners: Utilities (template, binary search, array utilities), then Graph Traversal, DSU, Dijkstra, Fenwick Tree, Segment Tree, Modular Arithmetic, Combinatorics, then Basic DP and Knapsack. Leave the "advanced" ones for later.
+A good order for beginners: Utilities (template, binary search, array utilities, stress testing), then Graph Traversal, DSU, Dijkstra, Fenwick Tree, Segment Tree, Modular Arithmetic, Combinatorics, then Basic DP and Knapsack, then String Hashing and KMP. Leave the "advanced" ones for later.
 
 ---
 
@@ -220,40 +228,6 @@ KMP's big brother: it searches for a whole **list of words** in a text at the sa
 ## Lyndon Words & Minimal Rotation
 Shows how to find the alphabetically smallest way to rotate a string (move letters from the front to the back), which gives a standard form for circular strings, like bracelets that can be turned. Two circular strings are the same exactly when their standard forms match.
 [Notes](Strings/notes/lyndon_rotations.md) · [Code](Strings/code/lyndon_rotations.cpp)
-
----
-
-# Algorithm Techniques (`Algorithms/`)
-
-General problem-solving patterns that are not tied to one particular data structure: ways of **thinking** about a problem. Learning to spot which pattern fits ("this is a sliding window", "this is greedy") is a big part of getting faster at contests. Overview, a "how to recognize it" table and a greedy-vs-DP comparison: [Algorithms/README.md](Algorithms/README.md).
-
-## Two Pointers / Sliding Window
-Slide a window along a list, moving its left and right ends only forward, instead of checking every possible piece separately. It answers things like "longest stretch of numbers adding up to at most K" or "shortest piece of text containing certain letters" in a single pass.
-[Notes](Algorithms/notes/two_pointers.md) · [Code](Algorithms/code/two_pointers.cpp)
-
-## Greedy
-At every step, simply take the choice that looks best right now and never look back. It is fast and elegant but only works when you can argue it is safe. The file collects the classics: scheduling the most non-overlapping meetings, filling a bag with the best value per kilo, merging items cheaply (Huffman), and more.
-[Notes](Algorithms/notes/greedy.md) · [Code](Algorithms/code/greedy.cpp)
-
-## Sorting & Selection
-How sorting works under the hood and how to go beyond it: sort by your own rules, find the k-th smallest or the median without fully sorting, and sort huge lists of numbers very quickly with counting or radix sort.
-[Notes](Algorithms/notes/sorting_selection.md) · [Code](Algorithms/code/sorting_selection.cpp)
-
-## Backtracking
-Try a choice, go deeper, and if it leads nowhere, undo it and try the next one, like exploring a maze and retracing your steps. Used for puzzles and "list or count all arrangements" problems, such as placing 8 queens on a chessboard or solving a Sudoku.
-[Notes](Algorithms/notes/backtracking.md) · [Code](Algorithms/code/backtracking.cpp)
-
-## Meet in the Middle
-When trying all 2^40 subsets is far too slow, split the items into two halves of 20, work out all possibilities for each half (about a million each), and then match them up. It turns an impossible amount of work into a manageable one.
-[Notes](Algorithms/notes/meet_in_the_middle.md) · [Code](Algorithms/code/meet_in_the_middle.cpp)
-
-## Sqrt Decomposition & Mo's Algorithm
-Cut a list into blocks about as long as its square root so every operation touches only a few blocks. Mo's algorithm uses a similar idea for questions you know ahead of time: it reorders them so that the "window" you are looking at only moves a little between questions.
-[Notes](Algorithms/notes/sqrt_decomposition.md) · [Code](Algorithms/code/sqrt_decomposition.cpp)
-
-## Sweep Line
-Sort the start and end points of intervals (meetings, segments, time ranges) and walk along them once while keeping count. It merges overlapping intervals, finds the busiest moment, measures total covered length, or finds the fewest points that touch every interval.
-[Notes](Algorithms/notes/sweep_line.md) · [Code](Algorithms/code/sweep_line.cpp)
 
 ---
 

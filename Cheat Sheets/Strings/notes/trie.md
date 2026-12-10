@@ -1,36 +1,81 @@
-# Tries (Prefix Trees) & XOR Trie
+# Tries (words and XOR)
 
-**File:** `trie.cpp`
+**Code:** [`trie.cpp`](../code/trie.cpp)
 
-## What it does
-- `Trie`: a tree where each edge is a letter and each path from the root spells a prefix. Supports `insert`, `erase`, exact `count`, `count_prefix` and `longest_common_prefix`.
-- `XorTrie`: a binary trie of numbers (bit by bit from the highest), used for **maximum XOR** queries.
+> **In one sentence:** a tree where every node is a prefix; inserting or looking up a word walks one path, O(length). The same tree over the bits of numbers answers "maximum XOR with x".
 
-## Use it when
-- "How many stored words start with this prefix?", autocomplete, dictionary lookups.
-- "Does any word begin with this?", prefix-free checks.
-- **Maximum XOR of two numbers** in an array, or of `x` with any stored number.
-- DP or counting over words that share prefixes.
+---
 
-## Complexity
-| Operation                 | Time                 |
-|---------------------------|----------------------|
-| `Trie` insert / count / erase | O(length of the word) |
-| `XorTrie` insert / max_xor| O(bits)              |
-| Memory                    | O(total characters * alphabet) |
+## 1. When do I reach for it?
 
-## How max XOR works
-To maximize `x XOR y`, you want `y` to differ from `x` at the highest bit possible. Walk the trie from the top bit: if the child with the **opposite** bit exists, take it (that bit becomes 1 in the result), otherwise take the other child. Greedy works because a higher bit outweighs all lower bits together.
+- *"How many stored words start with this prefix?"*, a dictionary with inserts and deletes.
+- Games or DP over prefixes of a word set (455B).
+- *"Maximum XOR of x with any number in the set"*, *"maximum XOR of a subarray"* (prefix XORs), with inserts and deletes.
 
-## Tricks
-- **Max XOR of any pair:** insert numbers one by one, querying before each insert.
-- **Max XOR subarray:** insert prefix XORs, then query each prefix XOR (a subarray XOR is `pref[r] ^ pref[l]`).
-- **Count pairs with XOR < K:** store counts per node and walk the bits of `K`.
-- **Persistent / offline versions** (versioned tries) answer "max XOR with a number from the range `[l, r]`".
+---
 
-## Pitfalls
-- The string trie expects lowercase `a-z`. A node holds 26 ints, so 1e6 characters can take about 100 MB. For big alphabets use `map<char,int>` per node, or sort words and use a suffix array instead.
-- `erase` only decrements counters, nodes stay allocated.
-- `XorTrie(bits)` needs every number to be `< 2^bits` (use 30 for values up to ~1e9, 60 for up to ~1e18) and non-negative.
-- `max_xor` needs at least one stored number.
-- The root's `pass` counter counts the number of words, so `count_prefix("")` is the total.
+## 2. The idea (in pictures)
+
+![trie](images/trie_words.png)
+
+Words with a common start share nodes. Each node keeps two counters: how many words pass through
+(`triePass`) and how many end there (`trieEnd`).
+
+**XOR trie:** store numbers as 30-bit strings, highest bit first. To maximise `x ^ y`, at each
+bit go to the child with the **opposite** bit if one exists: a 1 in a higher bit beats anything below.
+
+---
+
+## 3. How to use it
+
+| Call | Meaning | Time |
+|---|---|---|
+| `trieInit()` | empty trie (once per test case) | O(1) |
+| `trieInsert(w)` / `trieErase(w)` | add / remove one copy (lowercase a–z) | O(\|w\|) |
+| `trieCount(w)` | copies of exactly `w` | O(\|w\|) |
+| `trieCountPrefix(p)` | words starting with `p` | O(\|p\|) |
+| `trieLongestPrefix(w)` | longest prefix of `w` that starts some stored word | O(\|w\|) |
+| `xtInit()`, `xtInsert(x)`, `xtErase(x)` | XOR trie over `XT_BITS`-bit numbers | O(bits) |
+| `xtMaxXor(x)` | max of `x ^ y` over stored `y` (not empty!) | O(bits) |
+
+```cpp
+int main() {                                   // 706D: + x, - x, ? x  (0 is always in the set)
+    xtInit(); xtInsert(0);
+    int q; cin >> q;
+    while (q--) {
+        char op; int x; cin >> op >> x;
+        if (op == '+') xtInsert(x);
+        else if (op == '-') xtErase(x);
+        else cout << xtMaxXor(x) << "\n";
+    }
+}
+```
+
+---
+
+## 4. Tricks
+
+- **Max XOR subarray:** prefix XORs `P[i]`; `a[l..r]` XOR = `P[r+1] ^ P[l]`. Insert `P` as you go and ask `xtMaxXor(P[i])`.
+- **Minimum XOR:** same walk, but prefer the **same** bit.
+- **Count y with x ^ y < k:** walk the bits of `k`; when `k` has a 1, add the count of the child that gives a 0 there.
+- **Games on a word set** (455B): win/lose for each node is a DP from the leaves up.
+- **Memory:** a node per letter, 26 ints each. 10⁶ total letters ≈ 100 MB: reserve or shrink the alphabet.
+
+---
+
+## 5. Pitfalls
+
+- Forgetting `trieInit()` / `xtInit()` between test cases.
+- `xtMaxXor` on an empty trie walks into `-1`. Insert something first.
+- Values ≥ 2³⁰: raise `XT_BITS` and switch the `int`s to `long long` (`1LL << b`).
+
+---
+
+## 6. Practice (Codeforces, easiest first)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [706D Vasiliy's Multiset](https://codeforces.com/problemset/problem/706/D) | 1800 | XOR trie with deletions |
+| [923C Perfect Security](https://codeforces.com/problemset/problem/923/C) | 1800 | greedy minimum XOR, then erase |
+| [455B A Lot of Games](https://codeforces.com/problemset/problem/455/B) | 1900 | win/lose DP on a word trie |
+| [282E Sausage Maximization](https://codeforces.com/problemset/problem/282/E) | 2200 | prefix XOR vs suffix XOR in a trie |

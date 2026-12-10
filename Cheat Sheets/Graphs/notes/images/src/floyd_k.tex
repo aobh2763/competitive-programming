@@ -1,0 +1,23 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\node[head] at (-0.8,2.4) {Floyd-Warshall: step $k$ asks “is going \textbf{through} $k$ better?”};
+\node[vtx] (i) at (0,0) {$i$};
+\node[vtx, col=orange] (k) at (2.6,1.4) {$k$};
+\node[vtx] (j) at (5.2,0) {$j$};
+\draw[arr, grayD] (i) -- node[below, font=\footnotesize] {\texttt{d[i][j]} (best so far)} (j);
+\draw[arr, orangeD] (i) -- node[above left, font=\footnotesize] {\texttt{d[i][k]}} (k);
+\draw[arr, orangeD] (k) -- node[above right, font=\footnotesize] {\texttt{d[k][j]}} (j);
+\node[note, anchor=north west] at (-0.8,-1.0) {
+  \texttt{d[i][j] = min(d[i][j], d[i][k] + d[k][j])}};
+\node[note, anchor=north west] at (7.6,1.8) {
+  After step $k$, \texttt{d[i][j]} is the best path whose middle\\
+  nodes are all among $0, 1, \dots, k$.\\[6pt]
+  \texttt{d[i][k]} and \texttt{d[k][j]} only use middle nodes $< k$,\\
+  so they are already final for this step.\\[6pt]
+  That is why \textbf{$k$ must be the outer loop}:\\
+  \qquad \texttt{for k \{ for i \{ for j \{ ... \} \} \}}\\[6pt]
+  \textcolor{muted}{If \texttt{d[i][i] < 0} at the end, $i$ is on a negative cycle.}};
+\end{tikzpicture}
+\end{document}

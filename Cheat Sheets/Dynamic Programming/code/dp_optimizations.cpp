@@ -1,78 +1,107 @@
-// Two classic DP speed-ups for transitions of the form "min over a split point":
-//  1. Divide & conquer optimisation:  dp[j][i] = min_{p < i} dp[j-1][p] + cost(p, i)
-//     O(k * n log n) instead of O(k * n^2), valid when opt(i) is monotone in i
-//     (guaranteed if cost satisfies the quadrangle inequality).
-//  2. Knuth optimisation (interval DP):  dp[i][j] = min_{i <= k < j} dp[i][k] + dp[k+1][j] + cost(i, j)
-//     O(n^2) instead of O(n^3), valid when cost satisfies the quadrangle inequality
-//     and is monotone on nested intervals (e.g. cost = sum of the segment, with positive values).
-// ALWAYS check the condition (or stress-test against the slow DP): a wrong assumption
-// silently gives wrong answers.
+// =====================================================================
+//  DP OPTIMIZATIONS — make a correct-but-slow "best split point" DP faster
+//  Each block between two "=====" lines is INDEPENDENT: copy only the one you need.
+//
+//  1. DIVIDE & CONQUER  — "cut 0..n into exactly k groups"
+//        dp[g][i] = min over p < i of dp[g-1][p] + dcCost(p, i)
+//        O(k * n^2)  ->  O(k * n log n)
+//        HOW TO USE: write dcCost(p, i) = cost of ONE group made of items p+1 .. i
+//                    (items are numbered 1..n), then call dcOptimization(n, k).
+//
+//  2. KNUTH  — interval DP "merge [i, j] from [i, m] and [m+1, j]"
+//        dp[i][j] = min over i <= m < j of dp[i][m] + dp[m+1][j] + knuthCost(i, j)
+//        O(n^3)  ->  O(n^2)
+//        HOW TO USE: write knuthCost(i, j) = extra price of the final merge of [i, j]
+//                    (items 0..n-1), then call knuthOptimization(n).
+//
+//  Both are only correct when the best split point moves in ONE direction (see the note).
+//  ALWAYS compare with the slow DP on small random inputs before submitting.
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
 
+// --- your solution probably already has this (don't copy twice) ---
 const ll INF = LLONG_MAX / 4;
 
-// Split positions 0..n into k non-empty consecutive groups; group (p, i] costs cost(p, i)
-// (p < i, indices into 0..n). Returns the minimum total cost for exactly k groups.
-// Layer j is computed from layer j-1 by divide & conquer on the monotone optimum. O(k n log n)
-template<class Cost>
-ll dc_optimization(int n, int k, Cost cost) {
-    vector<ll> prev(n + 1, INF), cur(n + 1, INF);
-    for (int i = 1; i <= n; i++) prev[i] = cost(0, i);          // layer 1: a single group
-    // Fills cur[l..r] knowing the optimal split p lies in [optl, optr].
-    function<void(int, int, int, int)> rec = [&](int l, int r, int optl, int optr) {
-        if (l > r) return;
-        int mid = (l + r) / 2;
-        ll best = INF; int bp = optl;
-        for (int p = optl; p <= min(mid - 1, optr); p++) {
-            if (prev[p] >= INF) continue;
-            ll val = prev[p] + cost(p, mid);
-            if (val < best) { best = val; bp = p; }
-        }
-        cur[mid] = best;
-        rec(l, mid - 1, optl, bp);
-        rec(mid + 1, r, bp, optr);
-    };
-    for (int j = 2; j <= k; j++) {
-        fill(cur.begin(), cur.end(), INF);
-        rec(j, n, j - 1, n - 1);                                // layer j needs i >= j, p >= j-1
-        swap(prev, cur);
+// (Data used by the example costs below.)
+vector<ll> pre;   // prefix sums: pre[i] = a[0] + ... + a[i-1]
+
+// ===== dcOptimization =====
+// Example cost: a group's cost is (sum of the group)^2.            <-- EDIT
+ll dcCost(int p, int i) { ll s = pre[i] - pre[p]; return s * s; }
+
+vector<ll> dcPrev, dcCur;   // dp of the previous layer / the layer being built
+
+// Fill dcCur[l..r], knowing the best split for all of them lies in [optL, optR].
+void dcSolve(int l, int r, int optL, int optR) {
+    if (l > r) return;
+    int mid = (l + r) / 2;
+    ll best = INF; int bestP = optL;
+    for (int p = optL; p <= min(mid - 1, optR); p++) {
+        if (dcPrev[p] >= INF) continue;
+        ll val = dcPrev[p] + dcCost(p, mid);
+        if (val < best) { best = val; bestP = p; }
     }
-    return prev[n];
+    dcCur[mid] = best;
+    dcSolve(l, mid - 1, optL, bestP);     // left half: best split is <= bestP
+    dcSolve(mid + 1, r, bestP, optR);     // right half: best split is >= bestP
 }
 
-// Knuth optimisation for interval DP over items 0..n-1:
-//   dp[i][j] = min over i <= m < j of dp[i][m] + dp[m+1][j] + cost(i, j),   dp[i][i] = 0.
-// The best split opt[i][j] lies between opt[i][j-1] and opt[i+1][j], which shrinks the total
-// work to O(n^2). cost(i, j) is the extra price of merging the whole segment [i, j].
-template<class Cost>
-ll knuth_optimization(int n, Cost cost) {
-    if (n <= 1) return 0;
-    vector<vector<ll>> dp(n, vector<ll>(n, 0));
-    vector<vector<int>> opt(n, vector<int>(n, 0));
-    for (int i = 0; i < n; i++) opt[i][i] = i;
-    for (int len = 2; len <= n; len++)
-        for (int i = 0; i + len - 1 < n; i++) {
+// Minimum total cost of cutting items 1..n into exactly k non-empty groups.
+ll dcOptimization(int N, int k) {
+    dcPrev.assign(N + 1, INF);
+    dcCur.assign(N + 1, INF);
+    for (int i = 1; i <= N; i++) dcPrev[i] = dcCost(0, i);    // 1 group: everything
+    for (int g = 2; g <= k; g++) {
+        fill(dcCur.begin(), dcCur.end(), INF);
+        dcSolve(g, N, g - 1, N - 1);      // g groups need at least g items
+        swap(dcPrev, dcCur);
+    }
+    return dcPrev[N];
+}
+
+// ===== knuthOptimization =====
+// Example cost: merging [i, j] costs the sum of the segment (the "merge piles" problem). <-- EDIT
+ll knuthCost(int i, int j) { return pre[j + 1] - pre[i]; }
+
+// opt[i][j] = the best split for [i, j]. Knuth: opt[i][j-1] <= opt[i][j] <= opt[i+1][j],
+// so only that small window of m is tried.
+ll knuthOptimization(int N) {
+    if (N <= 1) return 0;
+    vector<vector<ll>> dp(N, vector<ll>(N, 0));
+    vector<vector<int>> opt(N, vector<int>(N, 0));
+    for (int i = 0; i < N; i++) opt[i][i] = i;
+    for (int len = 2; len <= N; len++)
+        for (int i = 0; i + len - 1 < N; i++) {
             int j = i + len - 1;
             dp[i][j] = INF;
             for (int m = opt[i][j - 1]; m <= min(j - 1, opt[i + 1][j]); m++) {
-                ll val = dp[i][m] + dp[m + 1][j] + cost(i, j);
+                ll val = dp[i][m] + dp[m + 1][j] + knuthCost(i, j);
                 if (val < dp[i][j]) { dp[i][j] = val; opt[i][j] = m; }
             }
         }
-    return dp[0][n - 1];
+    return dp[0][N - 1];
 }
+// =====
 
 #ifdef LOCAL
 int main() {
     vector<ll> a = {3, 1, 4, 1, 5, 9, 2, 6};
-    int n = a.size();
-    vector<ll> P(n + 1, 0);
-    for (int i = 0; i < n; i++) P[i + 1] = P[i] + a[i];
-    // split into 3 groups minimising the sum of (group sum)^2
-    cout << dc_optimization(n, 3, [&](int p, int i) { ll s = P[i] - P[p]; return s * s; }) << "\n";  // 341
-    // merge adjacent piles (cost = segment sum) in O(n^2)
-    cout << knuth_optimization(n, [&](int i, int j) { return P[j + 1] - P[i]; }) << "\n";            // 88
+    int cnt = a.size();
+    pre.assign(cnt + 1, 0);
+    for (int i = 0; i < cnt; i++) pre[i + 1] = pre[i] + a[i];
+
+    cout << dcOptimization(cnt, 3) << "\n";   // 341: 3 groups, minimise sum of (group sum)^2
+    cout << knuthOptimization(cnt) << "\n";   // 88: merge adjacent piles
+
+    // Brute-force check of the D&C answer
+    vector<vector<ll>> slow(4, vector<ll>(cnt + 1, INF));
+    slow[0][0] = 0;
+    for (int g = 1; g <= 3; g++)
+        for (int i = 1; i <= cnt; i++)
+            for (int p = 0; p < i; p++)
+                if (slow[g - 1][p] < INF) slow[g][i] = min(slow[g][i], slow[g - 1][p] + dcCost(p, i));
+    cout << (slow[3][cnt] == dcOptimization(cnt, 3) ? "brute OK" : "brute MISMATCH") << "\n";
 }
 #endif

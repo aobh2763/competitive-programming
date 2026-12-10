@@ -1,32 +1,67 @@
-# Lyndon Words & Minimal Rotation
+# Smallest Rotation & Lyndon Words
 
-**File:** `lyndon_rotations.cpp`
+**Code:** [`lyndon_rotations.cpp`](../code/lyndon_rotations.cpp)
 
-## What it does
-- `duval(s)`: splits a string into its **Lyndon factorization**, a non-increasing list of Lyndon words.
-- `min_rotation_index(s)` / `min_rotation(s)`: the lexicographically smallest cyclic rotation.
-- `same_necklace(a, b)`: are two strings rotations of each other?
+> **In one sentence:** the lexicographically smallest rotation of a string can be found in O(n) (Duval's algorithm); it is a canonical form, so two strings are rotations of each other iff their smallest rotations match.
 
-## Definitions
-- A **Lyndon word** is strictly smaller than every one of its proper suffixes (and than all its rotations). Examples: `a`, `ab`, `aab`, `abb`. Not Lyndon: `aa`, `ba`, `aba`.
-- **Factorization theorem:** every string is uniquely a concatenation `w1 w2 ... wk` of Lyndon words with `w1 >= w2 >= ... >= wk`. Example: `banana` = `b`, `an`, `an`, `a`.
+---
 
-## Use it when
-- "Smallest string obtainable by rotating", "canonical form of a cyclic string".
-- Comparing or hashing **necklaces** (cyclic strings): equal canonical forms mean equal necklaces.
-- Lyndon-based problems: smallest suffix, minimal string by cutting and rearranging.
+## 1. When do I reach for it?
 
-## Complexity
-O(n) time, O(1) extra memory (besides the output).
+- *"Lexicographically smallest cyclic shift"*.
+- *"Are these two strings equal up to rotation?"* / *"how many different necklaces in this list?"*: compare canonical forms.
+- Rarely: Lyndon factorization itself (some constructive problems).
 
-## Alternatives
-| Task                               | Other tools                                      |
-|------------------------------------|--------------------------------------------------|
-| Minimal rotation                   | suffix array of `s + s`, or hashing + binary search |
-| Is `b` a rotation of `a`?          | `b` occurs in `a + a` (KMP / Z) with equal lengths |
+---
 
-## Pitfalls
-- Rotation index is the **smallest** index among ties (e.g. `abab` gives 0).
-- `duval` allocates substrings, fine for 1e6 characters but use index pairs if memory is tight.
-- Compare strings only of equal length in `same_necklace` (the function checks it).
-- Lexicographic order here is plain ASCII order.
+## 2. The idea (in pictures)
+
+![rotations of cabab](images/rotations.png)
+
+A **Lyndon word** is a string strictly smaller than all of its rotations (`ab`, `aab`, `abb`).
+Every string splits uniquely into Lyndon words that never increase: `banana` → `b | an | an | a`.
+Running that split on `s + s` shows where the smallest rotation starts.
+
+---
+
+## 3. How to use it
+
+| Call | Meaning | Time |
+|---|---|---|
+| `minRotationIndex(s)` | start of the smallest rotation (smallest index on ties) | O(n) |
+| `minRotation(s)` | the rotation itself | O(n) |
+| `sameNecklace(a, b)` | is `b` a rotation of `a`? | O(n) |
+| `duval(s)` | Lyndon factorization `w₁ ≥ w₂ ≥ … ≥ w_k` | O(n) |
+
+```cpp
+int main() {
+    int k; cin >> k;
+    set<string> kinds;                              // how many different necklaces?
+    for (int i = 0; i < k; i++) { string s; cin >> s; kinds.insert(minRotation(s)); }
+    cout << kinds.size() << "\n";
+}
+```
+
+---
+
+## 4. Tricks
+
+- **Without this code:** "is `b` a rotation of `a`?" is also `a.size() == b.size()` and `b` occurs in `a + a` ([KMP](kmp.md)).
+- **Rotations of a number array:** change `string` to `vector<int>`; the code only uses `<` and `==`.
+- **Smallest over rotations and an extra operation** (496B: add to all digits, then rotate): try every value of the other operation, take `minRotation` each time.
+
+---
+
+## 5. Pitfalls
+
+- `minRotation` is about **rotations**, not reversals. "Same up to rotation **or reflection**" → also try the reversed string.
+- For n ≤ 1000 the brute force over all rotations is simpler and fine.
+
+---
+
+## 6. Practice (Codeforces, easiest first)
+
+| Problem | Rating | What it trains |
+|---|---|---|
+| [496B Secret Combination](https://codeforces.com/problemset/problem/496/B) | 1500 | smallest rotation for each digit shift |
+| [1690F Shifting String](https://codeforces.com/problemset/problem/1690/F) | 1700 | smallest period of rotation on each cycle |

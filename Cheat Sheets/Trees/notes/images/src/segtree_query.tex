@@ -1,0 +1,44 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\node[head] at (-6.4,1.3) {Query \texttt{segQuery(1, 2)} \;\textcolor{muted}{\normalfont ask every box: how much do you overlap $[1, 2]$?}};
+
+\node[sbox, col=yellow] (n1) at (0,0)        {\texttt{a[0..3]}\\\textbf{17}};
+\node[sbox, col=yellow] (n2) at (-3.2,-1.9)  {\texttt{a[0..1]}\\\textbf{8}};
+\node[sbox, col=yellow] (n3) at (3.2,-1.9)   {\texttt{a[2..3]}\\\textbf{9}};
+\node[sbox, col=gray]   (n4) at (-4.8,-3.8)  {\texttt{a[0]}\\\textbf{5}};
+\node[sbox, col=green]  (n5) at (-1.6,-3.8)  {\texttt{a[1]}\\\textbf{3}};
+\node[sbox, col=green]  (n6) at (1.6,-3.8)   {\texttt{a[2]}\\\textbf{8}};
+\node[sbox, col=gray]   (n7) at (4.8,-3.8)   {\texttt{a[3]}\\\textbf{1}};
+\foreach \a/\b in {n1/n2,n1/n3,n2/n4,n2/n5,n3/n6,n3/n7} \draw[tedge] (\a) -- (\b);
+
+\node[lbl, text=yellowD, anchor=west] at (n1.east) {\; partial $\to$ ask both kids};
+\node[lbl, text=yellowD, anchor=east] at (n2.west) {partial $\to$ ask both kids \;};
+\node[lbl, text=yellowD, anchor=west] at (n3.east) {\; partial $\to$ ask both kids};
+\node[lbl, text=muted]   at ($(n4.south)+(0,-0.3)$) {outside $\to$ 0};
+\node[lbl, text=greenD, font=\footnotesize\bfseries]  at ($(n5.south)+(0,-0.3)$) {inside $\to$ 3};
+\node[lbl, text=greenD, font=\footnotesize\bfseries]  at ($(n6.south)+(0,-0.3)$) {inside $\to$ 8};
+\node[lbl, text=muted]   at ($(n7.south)+(0,-0.3)$) {outside $\to$ 0};
+
+\foreach \i/\v/\x/\c in {0/5/-4.8/gray,1/3/-1.6/green,2/8/1.6/green,3/1/4.8/gray}{
+  \node[cell] (c\i) at (\x,-5.6) {\v};
+  \node[lbl] at (\x,-6.25) {\i};
+}
+\node[cell, col=green] at (-1.6,-5.6) {3};
+\node[cell, col=green] at (1.6,-5.6) {8};
+\draw[decorate, decoration={brace, amplitude=6pt, mirror}, line width=1.1pt, greenD] (-2.1,-6.55) -- (2.1,-6.55)
+  node[midway, below=8pt, font=\small\bfseries, text=greenD] {answer $= 0 + 3 + 8 + 0 = 11$};
+
+% legend
+\begin{scope}[shift={(7.6,-0.6)}]
+  \node[note, font=\small\bfseries] at (0,0.6) {3 cases};
+  \node[sbox, col=green, minimum width=7mm, minimum height=5mm] at (0.35,0) {};
+  \node[note] at (0.9,0) {fully inside: return the box};
+  \node[sbox, col=yellow, minimum width=7mm, minimum height=5mm] at (0.35,-0.8) {};
+  \node[note] at (0.9,-0.8) {partly inside: ask children};
+  \node[sbox, col=gray, minimum width=7mm, minimum height=5mm] at (0.35,-1.6) {};
+  \node[note] at (0.9,-1.6) {outside: return \texttt{SEG\_EMPTY}};
+\end{scope}
+\end{tikzpicture}
+\end{document}

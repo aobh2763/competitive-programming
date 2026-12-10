@@ -1,0 +1,26 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[gc/.style={rectangle, draw=grayD, fill=white, line width=0.8pt, minimum width=10mm, minimum height=8mm, inner sep=0pt, font=\bfseries}]
+\def\w{1.1}
+\node[head] at (-0.6,2.5) {One item (weight 2, value 3), capacity 6, starting from all zeros: \;\texttt{dp[c] = max(dp[c], dp[c-2] + 3)}};
+
+% downward
+\begin{scope}
+\node[font=\bfseries, anchor=west, text=blueD] at (-0.6,1.65) {DOWNWARD \;\texttt{for (c = W; c >= w; c-{}-)} \;\normalfont\textcolor{muted}{\textrightarrow\ each item at most once (0/1)}};
+\foreach \c/\v in {0/0,1/0,2/3,3/3,4/3,5/3,6/3} { \node[gc] (a\c) at (\c*\w,0) {\v}; \node[lbl] at (\c*\w,-0.62) {\c}; }
+\draw[arr, blueD] (a4.north) to[bend right=40] node[above, font=\scriptsize] {reads OLD 0} (a2.north);
+\node[note, anchor=west] at (7*\w,0) {\texttt{dp[4]} is computed \textbf{before} \texttt{dp[2]} changes,\\so it adds the item to a “no item yet” value.};
+\end{scope}
+
+% upward
+\begin{scope}[yshift=-3.4cm]
+\node[font=\bfseries, anchor=west, text=orangeD] at (-0.6,1.65) {UPWARD \;\texttt{for (c = w; c <= W; c++)} \;\normalfont\textcolor{muted}{\textrightarrow\ each item can be reused (unbounded)}};
+\foreach \c/\v in {0/0,1/0,2/3,3/3,4/6,5/6,6/9} { \node[gc] (b\c) at (\c*\w,0) {\v}; \node[lbl] at (\c*\w,-0.62) {\c}; }
+\node[gc, col=orange] at (b4) {6}; \node[gc, col=orange] at (b6) {9};
+\draw[arr, orangeD] (b4.north) to[bend right=40] node[above, font=\scriptsize] {reads NEW 3} (b2.north);
+\draw[arr, orangeD] (b6.north) to[bend right=40] node[above, font=\scriptsize] {reads NEW 6} (b4.north);
+\node[note, anchor=west] at (7*\w,0) {\texttt{dp[2]} already contains the item, so\\\texttt{dp[4]} takes it twice, \texttt{dp[6]} three times.};
+\end{scope}
+\end{tikzpicture}
+\end{document}

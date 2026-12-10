@@ -1,0 +1,29 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\node[head] at (-6.4,1.3) {Update \texttt{segSet(2, 0)} \;\textcolor{muted}{\normalfont change the leaf, then fix every box above it}};
+
+\node[sbox, col=orange] (n1) at (0,0)        {\texttt{a[0..3]}\\\textbf{17 $\to$ 9}};
+\node[sbox]             (n2) at (-3.2,-1.9)  {\texttt{a[0..1]}\\\textbf{8}};
+\node[sbox, col=orange] (n3) at (3.2,-1.9)   {\texttt{a[2..3]}\\\textbf{9 $\to$ 1}};
+\node[sbox]             (n4) at (-4.8,-3.8)  {\texttt{a[0]}\\\textbf{5}};
+\node[sbox]             (n5) at (-1.6,-3.8)  {\texttt{a[1]}\\\textbf{3}};
+\node[sbox, col=orange] (n6) at (1.6,-3.8)   {\texttt{a[2]}\\\textbf{8 $\to$ 0}};
+\node[sbox]             (n7) at (4.8,-3.8)   {\texttt{a[3]}\\\textbf{1}};
+\foreach \a/\b in {n1/n2,n2/n4,n2/n5,n3/n7} \draw[tedge] (\a) -- (\b);
+\draw[arr, orangeD, line width=1.8pt] (n6) -- (n3);
+\draw[arr, orangeD, line width=1.8pt] (n3) -- (n1);
+
+\node[badge=orange] at (n6.north east) {1};
+\node[badge=orange] at (n3.north east) {2};
+\node[badge=orange] at (n1.north east) {3};
+
+\node[note, anchor=north west] at (6.2,-0.2) {
+  \textcolor{orangeD}{\textbf{1}} set the leaf: $8 \to 0$\\[3pt]
+  \textcolor{orangeD}{\textbf{2}} parent $= 0 + 1 = 1$\\[3pt]
+  \textcolor{orangeD}{\textbf{3}} root $= 8 + 1 = 9$\\[8pt]
+  \textcolor{muted}{only the boxes on the path}\\
+  \textcolor{muted}{to the root change: $\log n$ of them}};
+\end{tikzpicture}
+\end{document}

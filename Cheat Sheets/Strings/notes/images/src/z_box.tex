@@ -1,0 +1,22 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[ch/.style={cell, font=\ttfamily\bfseries}]
+\node[head] at (-1.8,2.6) {Z-function of \texttt{aabxaab}: \;$z[i]$ = how far \texttt{s[i..]} matches the start of \texttt{s}};
+\node[lbl, anchor=east] at (-0.7,0.8) {$i$};
+\node[lbl, anchor=east] at (-0.7,0) {\texttt{s}};
+\node[lbl, anchor=east] at (-0.7,-1.0) {$z$};
+\foreach \c/\st [count=\i from 0] in {a/blue,a/blue,b/blue,x/gray,a/green,a/green,b/green} {
+  \node[lbl] at (\i*1.05,0.8) {\i};
+  \node[ch, col=\st] at (\i*1.05,0) {\c};
+}
+\foreach \v/\st [count=\i from 0] in {7/gray,1/gray,0/gray,0/gray,3/orange,1/gray,0/gray}
+  \node[ch, col=\st] at (\i*1.05,-1.0) {\v};
+\draw[arr, orangeD, bend right=25] (4*1.05,1.1) to node[above, font=\scriptsize, text=orangeD] {same 3 letters as the start} (0,1.1);
+\node[note, anchor=north west] at (-1.8,-1.8) {
+  $z[4] = 3$: \;\texttt{s[4..6]} $=$ \texttt{aab} $=$ \texttt{s[0..2]}, and then the string ends.\\[3pt]
+  Speed-up: inside a matched window \texttt{[l, r)}, position $i$ looks like position $i - l$,\\
+  so $z[i]$ starts at $\min(z[i - l],\ r - i)$ instead of 0. Total O($n$).\\[4pt]
+  \textcolor{muted}{Search: z-function of \texttt{p\#t}; $z \ge |p|$ at a position of $t$ means $p$ starts there.}};
+\end{tikzpicture}
+\end{document}

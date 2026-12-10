@@ -1,101 +1,80 @@
-// Polynomial rolling hash modulo 2^61 - 1 with a RANDOM base.
-// After O(n) preprocessing, the hash of any substring is available in O(1), so you can
-// compare two substrings, find the longest common prefix of two suffixes (binary search),
-// count distinct substrings, etc. A collision is possible but has probability ~ n / 2^61
-// per comparison, and the random base defeats anti-hash tests.
+// =====================================================================
+//  STRING HASHING — compare any two substrings in O(1)
+//  Hash mod 2^61 - 1 with a RANDOM base: collisions have probability ~1e-18 per
+//  comparison and anti-hash tests can't target you.
+//
+//  HOW TO USE
+//    vector<ull> h = hashPrefix(s);       // O(n), once per string
+//    hashGet(h, l, r);                    // hash of s[l, r)  (r NOT included), O(1)
+//    hashGet(h1, l1, r1) == hashGet(h2, l2, r2)   // equal substrings? (works across strings)
+//    hashLcp(h1, i, h2, j);               // longest common prefix of s1[i..] and s2[j..], O(log n)
+//    hashSearch(t, p);                    // every start index of p in t
+//
+//  Hash of a whole string p: hashGet(hashPrefix(p), 0, p.size()).
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
 using ull = unsigned long long;
 
+// ======================= COPY FROM HERE =======================
 const ull HMOD = (1ULL << 61) - 1;
+const ull hashBase = mt19937_64(chrono::steady_clock::now().time_since_epoch().count())() % (HMOD - 1000) + 500;
+vector<ull> hashPow = {1};                       // hashPow[i] = base^i, grown on demand
 
-// (a * b) mod (2^61 - 1) using a 128-bit product and the identity 2^61 = 1 (mod p).
-ull mulmod61(ull a, ull b) {
+// (a * b) mod 2^61 - 1, using 2^61 = 1 (mod 2^61 - 1).
+ull hashMul(ull a, ull b) {
     __uint128_t t = (__uint128_t)a * b;
     ull r = (ull)(t & HMOD) + (ull)(t >> 61);
-    if (r >= HMOD) r -= HMOD;
-    if (r >= HMOD) r -= HMOD;
-    return r;
+    return r >= HMOD ? r - HMOD : r;
 }
 
-struct StringHash {
-    vector<ull> h, pw;      // h[i] = hash of the first i characters, pw[i] = base^i
-    ull base;
-
-    // Precompute prefix hashes of s. The base is random unless you pass one. O(n)
-    StringHash(const string& s, ull base_ = 0) {
-        static mt19937_64 rng(chrono::steady_clock::now().time_since_epoch().count());
-        base = base_ ? base_ : rng() % (HMOD - 1000) + 500;
-        int n = s.size();
-        h.assign(n + 1, 0); pw.assign(n + 1, 1);
-        for (int i = 0; i < n; i++) {
-            h[i + 1] = mulmod61(h[i], base) + (ull)(unsigned char)s[i] + 1;   // +1 so 'char 0' still counts
-            if (h[i + 1] >= HMOD) h[i + 1] -= HMOD;
-            pw[i + 1] = mulmod61(pw[i], base);
-        }
+// h[i] = hash of the first i characters = s[0]*B^(i-1) + s[1]*B^(i-2) + ... + s[i-1].    O(n)
+vector<ull> hashPrefix(const string& s) {
+    while (hashPow.size() <= s.size()) hashPow.push_back(hashMul(hashPow.back(), hashBase));
+    vector<ull> h(s.size() + 1, 0);
+    for (size_t i = 0; i < s.size(); i++) {
+        h[i + 1] = hashMul(h[i], hashBase) + (unsigned char)s[i] + 1;
+        if (h[i + 1] >= HMOD) h[i + 1] -= HMOD;
     }
-
-    // Hash of the substring s[l, r) (half-open). O(1)
-    ull get(int l, int r) const {
-        ull x = h[r] + HMOD - mulmod61(h[l], pw[r - l]);
-        return x >= HMOD ? x - HMOD : x;
-    }
-
-    // Are s[l1, r1) and s[l2, r2) equal? (probabilistic) O(1)
-    bool equal(int l1, int r1, int l2, int r2) const {
-        return r1 - l1 == r2 - l2 && get(l1, r1) == get(l2, r2);
-    }
-
-    // Length of the longest common prefix of the suffixes starting at i and j.
-    // Binary search on the length, comparing hashes. O(log n)
-    int lcp(int i, int j) const {
-        int n = h.size() - 1;
-        int lo = 0, hi = n - max(i, j);
-        while (lo < hi) {
-            int mid = (lo + hi + 1) / 2;
-            if (get(i, i + mid) == get(j, j + mid)) lo = mid; else hi = mid - 1;
-        }
-        return lo;
-    }
-};
-
-// Hash of a whole string with the same base and scheme (to compare against substrings of another
-// StringHash built with the SAME base). Pass the base of the text's StringHash.
-ull hash_of(const string& p, ull base) {
-    ull x = 0;
-    for (unsigned char c : p) { x = mulmod61(x, base) + (ull)c + 1; if (x >= HMOD) x -= HMOD; }
-    return x;
+    return h;
 }
 
-// All start positions where pattern p occurs in text t, by comparing hashes of every window.
-// O(n + m). (KMP / Z give the same result deterministically; hashing is handy for 2D or
-// "equal up to something" variants.)
-vector<int> hash_search(const string& t, const string& p) {
-    StringHash H(t);
-    int n = t.size(), m = p.size();
+// Like prefix sums: hash(s[l, r)) = h[r] - h[l] * B^(r - l).                             O(1)
+ull hashGet(const vector<ull>& h, int l, int r) {
+    ull x = h[r] + HMOD - hashMul(h[l], hashPow[r - l]);
+    return x >= HMOD ? x - HMOD : x;
+}
+
+// Binary search on the length: equal prefixes of length L means equal for all shorter.  O(log n)
+int hashLcp(const vector<ull>& h1, int i, const vector<ull>& h2, int j) {
+    int lo = 0, hi = min((int)h1.size() - 1 - i, (int)h2.size() - 1 - j);
+    while (lo < hi) {
+        int mid = (lo + hi + 1) / 2;
+        if (hashGet(h1, i, i + mid) == hashGet(h2, j, j + mid)) lo = mid; else hi = mid - 1;
+    }
+    return lo;
+}
+
+vector<int> hashSearch(const string& t, const string& p) {
     vector<int> res;
-    if (m > n) return res;
-    ull hp = hash_of(p, H.base);
-    for (int i = 0; i + m <= n; i++) if (H.get(i, i + m) == hp) res.push_back(i);
+    int n1 = t.size(), m = p.size();
+    if (m == 0 || m > n1) return res;
+    vector<ull> ht = hashPrefix(t), hp = hashPrefix(p);
+    ull want = hashGet(hp, 0, m);
+    for (int i = 0; i + m <= n1; i++) if (hashGet(ht, i, i + m) == want) res.push_back(i);
     return res;
 }
-
-// Number of DISTINCT substrings of length len in s (collect hashes, sort, unique). O(n log n)
-int count_distinct_of_length(const string& s, int len) {
-    StringHash H(s);
-    vector<ull> v;
-    for (int i = 0; i + len <= (int)s.size(); i++) v.push_back(H.get(i, i + len));
-    sort(v.begin(), v.end());
-    return unique(v.begin(), v.end()) - v.begin();
-}
+// ======================= COPY UNTIL HERE ======================
 
 #ifdef LOCAL
 int main() {
     string s = "abracadabra";
-    StringHash H(s);
-    cout << H.equal(0, 4, 7, 11) << "\n";                    // 1 ("abra" == "abra")
-    cout << H.lcp(0, 7) << " " << H.lcp(1, 4) << "\n";       // 4 0
-    for (int i : hash_search(s, "abra")) cout << i << " ";   // 0 7
-    cout << "\n" << count_distinct_of_length(s, 3) << "\n";  // 7
+    vector<ull> h = hashPrefix(s);
+    cout << (hashGet(h, 0, 4) == hashGet(h, 7, 11)) << "\n";             // 1 ("abra" == "abra")
+    cout << hashLcp(h, 0, h, 7) << " " << hashLcp(h, 1, h, 4) << "\n";   // 4 0
+    for (int i : hashSearch(s, "abra")) cout << i << " ";                // 0 7
+    cout << "\n";
+    vector<ull> h2 = hashPrefix("cadabra!");
+    cout << hashLcp(h, 4, h2, 0) << "\n";                                // 7 ("cadabra")
 }
 #endif

@@ -1,98 +1,79 @@
-// Modular arithmetic toolkit: fast power, 128-bit mulmod, modular inverse (prime mod),
-// all inverses 1..n in O(n), and a Mint<M> struct that does the % for you.
-// Default modulus 1e9+7. Many problems use 998244353 instead (NTT-friendly).
+// =====================================================================
+//  MODULAR ARITHMETIC — "print the answer modulo 1e9+7"
+//  Each block between two "=====" lines is INDEPENDENT: copy only the one you need.
+//
+//  HOW TO USE
+//    power(a, e);                 // a^e mod MOD           (power(a, e, m) for another m)
+//    invMod(a);                   // a^-1 mod MOD (MOD must be PRIME, a not a multiple of it)
+//    inversesUpTo(n);             // inv[i] for every i in 1..n, O(n) total
+//    mulmod(a, b, m);             // a * b mod m for m up to ~9e18 (128-bit)
+//    power64(a, e, m);            // a^e mod m for m up to ~9e18
+//
+//  The 3 rules (with x, y already in [0, MOD)):
+//    add:  (x + y) % MOD
+//    sub:  (x - y + MOD) % MOD          (C++ % can be negative!)
+//    mul:  x * y % MOD                  (x, y must be long long)
+//    div:  x * invMod(y) % MOD          (there is no "/" in modular arithmetic)
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
-using u64 = unsigned long long;
-using u128 = unsigned __int128;
 
-const ll MOD = 1'000'000'007;
+// ===== MOD + power  (most other Number Theory files need these two) =====
+const ll MOD = 1'000'000'007;            // or 998244353: read the statement
 
-// (a * b) mod m without overflow, valid for any m < 2^63. Uses 128-bit math.
-u64 mulmod(u64 a, u64 b, u64 m) { return (u128)a * b % m; }
-
-// a^e mod m by repeated squaring. O(log e).
-// Plain ll multiplication: safe only when m < ~3e9 (so that (m-1)^2 fits in ll).
-// Negative a is handled. e must be >= 0.
-ll binpow(ll a, ll e, ll m = MOD) {
-    ll r = 1 % m;
+// a^e mod m by repeated squaring: a^13 = a^8 * a^4 * a^1 (the bits of 13). O(log e)
+// Plain ll products: m must be below ~3e9.
+ll power(ll a, ll e, ll m = MOD) {
+    ll res = 1 % m;
     a %= m; if (a < 0) a += m;
     while (e > 0) {
-        if (e & 1) r = r * a % m;
-        a = a * a % m;
+        if (e & 1) res = res * a % m;    // this bit of e is set: multiply it in
+        a = a * a % m;                   // a, a^2, a^4, a^8, ...
         e >>= 1;
     }
-    return r;
+    return res;
 }
 
-// Same as binpow but safe for moduli up to ~9e18 (uses mulmod). Slower.
-ll binpow64(ll a, ll e, ll m) {
-    u64 r = 1 % m, b = ((a % m) + m) % m;
-    while (e > 0) {
-        if (e & 1) r = mulmod(r, b, m);
-        b = mulmod(b, b, m);
-        e >>= 1;
-    }
-    return r;
-}
+// ===== invMod =====
+// Fermat: for a PRIME p and a not divisible by p, a^(p-1) = 1, so a^(p-2) = a^-1. O(log p)
+// Not prime modulus? Use modInverse in gcd_crt.cpp.
+ll invMod(ll a, ll m = MOD) { return power(a, m - 2, m); }
 
-// Modular inverse of a when m is PRIME (Fermat: a^(m-2)). O(log m).
-// For a non-prime modulus use mod_inv in gcd_crt.cpp.
-ll inv_prime(ll a, ll m = MOD) { return binpow(a, m - 2, m); }
-
-// inv[i] = i^{-1} mod m for all i in 1..n (m prime, n < m). O(n) total.
-// Uses  inv[i] = -(m / i) * inv[m % i]  (mod m).
-vector<ll> inverses_upto(int n, ll m = MOD) {
-    vector<ll> inv(n + 1, 0);
-    if (n >= 1) inv[1] = 1;
-    for (int i = 2; i <= n; i++) inv[i] = (m - (m / i) * inv[m % i] % m) % m;
+// ===== inversesUpTo =====
+// inv[i] = i^-1 mod m for all 1 <= i <= n (m prime, n < m), using
+// inv[i] = -(m / i) * inv[m % i]  (mod m).                                  O(n)
+vector<ll> inversesUpTo(int N, ll m = MOD) {
+    vector<ll> inv(N + 1, 0);
+    if (N >= 1) inv[1] = 1;
+    for (int i = 2; i <= N; i++) inv[i] = (m - (m / i) * inv[m % i] % m) % m;
     return inv;
 }
 
-// Integer that is automatically reduced mod M (M prime if you use / or inv()).
-// Usage:  using mint = Mint<998244353>;  mint x = 5; x = x * x + 3; cout << x;
-template<int M>
-struct Mint {
-    int v;
+// ===== mulmod + power64 =====
+// For moduli above ~3e9 (e.g. 1e18), a * b overflows 64 bits: do it in 128 bits.
+ll mulmod(ll a, ll b, ll m) { return (ll)((__int128)a * b % m); }
 
-    // Construct from any long long (negatives are normalised into [0, M)).
-    Mint(ll x = 0) { v = (int)(x % M); if (v < 0) v += M; }
-
-    Mint& operator+=(const Mint& o) { v += o.v; if (v >= M) v -= M; return *this; }
-    Mint& operator-=(const Mint& o) { v -= o.v; if (v < 0) v += M; return *this; }
-    Mint& operator*=(const Mint& o) { v = (int)((ll)v * o.v % M); return *this; }
-
-    // this^e, e >= 0. O(log e).
-    Mint pow(ll e) const {
-        Mint r(1), b = *this;
-        for (; e > 0; e >>= 1, b *= b) if (e & 1) r *= b;
-        return r;
+ll power64(ll a, ll e, ll m) {
+    ll res = 1 % m;
+    a %= m; if (a < 0) a += m;
+    while (e > 0) {
+        if (e & 1) res = mulmod(res, a, m);
+        a = mulmod(a, a, m);
+        e >>= 1;
     }
-
-    // Multiplicative inverse (M must be prime and v != 0).
-    Mint inv() const { return pow(M - 2); }
-
-    Mint& operator/=(const Mint& o) { return *this *= o.inv(); }
-    friend Mint operator+(Mint a, const Mint& b) { return a += b; }
-    friend Mint operator-(Mint a, const Mint& b) { return a -= b; }
-    friend Mint operator*(Mint a, const Mint& b) { return a *= b; }
-    friend Mint operator/(Mint a, const Mint& b) { return a /= b; }
-    friend bool operator==(const Mint& a, const Mint& b) { return a.v == b.v; }
-    friend bool operator!=(const Mint& a, const Mint& b) { return a.v != b.v; }
-    friend ostream& operator<<(ostream& os, const Mint& a) { return os << a.v; }
-    friend istream& operator>>(istream& is, Mint& a) { ll x; is >> x; a = Mint(x); return is; }
-};
+    return res;
+}
+// =====
 
 #ifdef LOCAL
 int main() {
-    cout << binpow(2, 10) << "\n";                       // 1024
-    cout << binpow64(2, 62, 4'611'686'018'427'387'847LL) << "\n";
-    cout << inv_prime(3) * 3 % MOD << "\n";              // 1
-    auto inv = inverses_upto(10);
-    cout << inv[7] * 7 % MOD << "\n";                    // 1
-    using mint = Mint<998244353>;
-    mint a = 5, b = 7;
-    cout << a / b * b << " " << (a - b) << "\n";         // 5 998244351
+    cout << power(2, 10) << " " << power(-2, 3, 7) << "\n";        // 1024 6
+    cout << invMod(3) * 3 % MOD << "\n";                           // 1
+    vector<ll> inv = inversesUpTo(10);
+    cout << inv[7] * 7 % MOD << "\n";                              // 1
+    ll x = 5, y = 7;
+    cout << (x - y + MOD) % MOD << " " << x * invMod(y) % MOD * y % MOD << "\n";   // 1000000005 5
+    cout << power64(2, 62, 4'611'686'018'427'387'847LL) << "\n";   // 2^62 mod (2^62 - 57) = 57
 }
 #endif

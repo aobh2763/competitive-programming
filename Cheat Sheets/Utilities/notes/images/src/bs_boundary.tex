@@ -1,0 +1,24 @@
+\documentclass[tikz,border=14pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[ch/.style={cell, font=\bfseries, minimum width=10mm}]
+\node[head] at (-1.8,1.9) {Binary search on the answer: find where \texttt{ok(x)} switches from false to true};
+\node[lbl, anchor=east] at (-0.8,0.75) {$x$};
+\node[lbl, anchor=east] at (-0.8,0) {\texttt{ok(x)}};
+\foreach \v/\c [count=\i from 0] in {F/red,F/red,F/red,F/red,F/red,T/green,T/green,T/green,T/green,T/green} {
+  \node[lbl] at (\i*1.15,0.75) {\the\numexpr\i+10\relax};
+  \node[ch, col=\c] at (\i*1.15,0) {\v};
+}
+\node[ch, col=green, line width=2.2pt] at (5*1.15,0) {T};
+\node[font=\small\bfseries, text=greenD, anchor=west] at (5*1.15-0.5,-0.8) {\texttt{firstTrue} = 15};
+\node[font=\small\bfseries, text=redD, anchor=east] at (4*1.15+0.5,-0.8) {\textsuperscript{*}\texttt{lastTrue} = 14};
+\foreach \l/\r/\m/\y [count=\k] in {0/9/4/-1.6, 5/9/7/-2.2, 5/7/6/-2.8, 5/6/5/-3.4} {
+  \draw[line width=3pt, purpleD!45, line cap=round] (\l*1.15-0.4,\y) -- (\r*1.15+0.4,\y);
+  \node[circle, fill=purpleD, inner sep=2.2pt] at (\m*1.15,\y) {};
+  \node[lbl, anchor=west] at (10*1.15+0.1,\y) {step \k: look at $x = \the\numexpr\m+10\relax$, keep one half};
+}
+\node[note, anchor=north west] at (-1.8,-3.9) {
+  It only works if \texttt{ok} is \textbf{monotone}: once true, it stays true. Then each look halves the range:\\
+  $10^{18}$ possible answers need only 60 looks. \;\textcolor{muted}{\textsuperscript{*}\texttt{lastTrue} is for the mirrored shape T T T F F F.}};
+\end{tikzpicture}
+\end{document}
